@@ -4,3 +4,12 @@
 .entries th { background: #f4f4f4; }
 .entries tr.unsure { background: #fff6d6; }
 .entries tfoot td { font-weight: bold; }
+.card { border: 1px solid #e5e5e5; border-radius: 12px; padding: 16px; margin-top: 16px; }
+.card h2 { margin-top: 0; font-size: 18px; }
+label { display: block; margin: 12px 0; font-weight: 500; }
+input[type="text"] { display: block; width: 100%; padding: 8px; margin-top: 4px; box-sizing: border-box; }
+input[type="file"] { display: block; margin-top: 4px; }
+.tip { color: #777; font-size: 13px; margin: 4px 0 12px; }
+.preview { max-width: 100%; max-height: 300px; border-radius: 8px; margin-bottom: 12px; }
+button { background: #d9480f; color: white; border: none; padding: 10px 18px; border-radius: 8px; font-size: 15px; cursor: pointer; }
+button:disabled { background: #ccc; cursor: not-allowed; }
