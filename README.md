@@ -1,0 +1,73 @@
+# ReturnGift 🎁
+
+**Every gift your family received, searchable. Know what to give back.**
+
+Built for **AWS Winter Hacks 2026** (WeMakeDevs × AWS Builder Center, Bharat Builds Tour).
+
+---
+
+## The problem
+
+After every Indian wedding or family function, someone writes every cash gift into a notebook:
+the *moi* book in Tamil Nadu, the *shagun* register in the north. Years later, when it is your
+turn to attend their function, nobody can find the notebook, read the handwriting, or remember
+who gave what.
+
+## Our solution
+
+Take a phone photo of a register page. ReturnGift reads the handwritten entries (Tamil, Hindi
+or English), turns them into a searchable list, and answers questions like:
+
+> "We're going to Murugan uncle's daughter's wedding. What did he give us?"
+
+## Planned features
+
+- [ ] Upload a photo of a register page
+- [ ] AI reads every entry: name, place, relation, amount
+- [ ] Review screen that highlights entries the AI is unsure about
+- [ ] Search across name spellings and scripts (முருகன் / S. Murugan / Murugan uncle)
+- [ ] "Return mode": what to give back at someone's function
+
+## The hard part
+
+- Reading messy handwriting in mixed scripts, on rotated or poorly lit photos
+- Matching the same person written in different ways
+
+## AWS stack
+
+| Part | Service |
+|---|---|
+| Web app hosting | AWS Amplify |
+| API | Amazon API Gateway |
+| Backend logic | AWS Lambda (Python) |
+| Page photos | Amazon S3 |
+| Reading handwriting and answering questions | Amazon Bedrock |
+| Gift entries | Amazon DynamoDB |
+
+![ReturnGift architecture](docs/architecture.png)
+
+## Repository structure
+
+```
+returngift/
+├── backend/    # Lambda functions and infrastructure
+├── frontend/   # React web app
+└── docs/       # Architecture, notes, demo assets
+```
+
+## Team
+
+| Name | Role |
+|---|---|
+| Padmapriya R | |
+| | |
+| | |
+| | |
+
+## Progress
+
+- **17 Dec:** team formed, idea decided, repo created
+
+## AI tools used
+
+To be listed here, as the hackathon rules require.
