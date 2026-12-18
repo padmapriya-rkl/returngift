@@ -52,7 +52,7 @@ or English), turns them into a searchable list, and answers questions like:
 returngift/
 ├── backend/    # Lambda functions and infrastructure
 ├── frontend/   # React web app
-└── docs/       # Architecture, notes, demo assets
+└── docs/       # Architecture, team plan (docs/PLAN.md), demo assets
 ```
 
 ## Team
@@ -67,6 +67,7 @@ returngift/
 ## Progress
 
 - **17 Dec:** team formed, idea decided, repo created
+- **18 Dec:** architecture and team plan added ([docs/PLAN.md](docs/PLAN.md))
 
 ## AI tools used
 
