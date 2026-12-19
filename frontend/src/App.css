@@ -383,3 +383,14 @@ button.warn { display: inline-flex; align-items: center; gap: 5px; }
 .table-tools { position: relative; }
 .search-icon { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--muted); pointer-events: none; }
 .table-tools input { padding-left: 36px; }
+
+/* ---------- festive top border ---------- */
+.decoration { width: 100%; overflow: hidden; line-height: 0; animation: drop 0.5s ease-out; }
+.decoration svg { display: block; }
+@keyframes drop { from { transform: translateY(-24px); opacity: 0; } to { transform: none; opacity: 1; } }
+.hero { padding-top: 16px; }
+body {
+  background-image: radial-gradient(var(--line) 1px, transparent 1.2px);
+  background-size: 22px 22px;
+}
+.card { border-top: 3px solid var(--gold); }

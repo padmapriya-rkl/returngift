@@ -52,6 +52,20 @@ const PATHS = {
       <circle cx="7" cy="9.1" r="2.8" />
     </>
   ),
+  ring: (
+    <>
+      <circle cx="12" cy="15" r="6" />
+      <path d="M9 6l1.5-3h3L15 6l-3 3z" />
+    </>
+  ),
+  heart: <path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z" />,
+  bangles: (
+    <>
+      <ellipse cx="12" cy="9" rx="7" ry="3" />
+      <ellipse cx="12" cy="12.5" rx="7" ry="3" />
+      <ellipse cx="12" cy="16" rx="7" ry="3" />
+    </>
+  ),
   cradle: (
     <>
       <path d="M3 11h18a9 9 0 0 1-18 0z" />

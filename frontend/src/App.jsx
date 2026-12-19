@@ -5,6 +5,7 @@ import AskSection from "./AskSection"
 import ReturnPlanner from "./ReturnPlanner"
 import { THEMES, themeById } from "./themes"
 import Icon from "./Icon"
+import Decoration from "./Decoration"
 import { mockEntries } from "./mockData"
 import { apiConfigured, askQuestion, listEntries, updateEntry, uploadPage } from "./api"
 import "./App.css"
@@ -107,9 +108,10 @@ function App() {
   const toReview = entries.filter((e) => e.confidence !== "high" && e.confidence !== "verified").length
 
   return (
+    <>
+    <Decoration theme={themeId} key={themeId} />
     <div className="app">
       <header className="hero">
-        <div className="garland" aria-hidden="true" />
         <span className="hero-badge">{theme.badge}</span>
         <div className="hero-mark" key={theme.id}><Icon name={theme.icon} size={34} strokeWidth={1.4} /></div>
         <h1>ReturnGift</h1>
@@ -176,6 +178,7 @@ function App() {
 
       <p className="footer">Built on AWS · Amazon Bedrock · Lambda · DynamoDB · S3 · Amplify</p>
     </div>
+    </>
   )
 }
 

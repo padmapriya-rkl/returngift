@@ -50,3 +50,15 @@ html[data-theme="birthday"] {
   --gold-soft: #e9ecfb; --line: #dfe3f5; --garland2: #e0679a; --hero-glow: #dbe0fb;
 }
 body, .card, .stat, button, input { transition: background-color 0.3s, border-color 0.3s, color 0.3s; }
+html[data-theme="engagement"] {
+  --bg: #fdf6f8; --maroon: #b0305a; --maroon-dark: #8f2448; --gold: #c8952e;
+  --gold-soft: #fbe6ee; --line: #f2dbe3; --garland2: #e75480; --hero-glow: #f9d3df;
+}
+html[data-theme="babyshower"] {
+  --bg: #f7f6fd; --maroon: #6b4fb0; --maroon-dark: #563f93; --gold: #e6a95a;
+  --gold-soft: #efeafb; --line: #e3ddf4; --garland2: #f4a6c8; --hero-glow: #e2d9fa;
+}
+html[data-theme="anniversary"] {
+  --bg: #fcf6f4; --maroon: #9b2335; --maroon-dark: #7d1c2b; --gold: #c8952e;
+  --gold-soft: #f8e9e2; --line: #efddd5; --garland2: #c8952e; --hero-glow: #f3d9cf;
+}
