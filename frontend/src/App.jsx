@@ -3,7 +3,7 @@ import UploadSection from "./UploadSection"
 import EntriesTable from "./EntriesTable"
 import AskSection from "./AskSection"
 import ReturnPlanner from "./ReturnPlanner"
-import { THEMES, themeById } from "./themes"
+import { THEMES } from "./themes"
 import Icon from "./Icon"
 import Decoration from "./Decoration"
 import { mockEntries } from "./mockData"
@@ -11,28 +11,28 @@ import { apiConfigured, askQuestion, listEntries, updateEntry, uploadPage } from
 import "./App.css"
 
 function App() {
-  const [eventId, setEventId] = useState("demo-wedding-2026")
+  const [eventId, setEventId] = useState("my-family-function")
   const [entries, setEntries] = useState([])
   const [loading, setLoading] = useState(false)
   const [asking, setAsking] = useState(false)
   const [error, setError] = useState("")
   const [person, setPerson] = useState(null)
-  const [themeId, setThemeId] = useState("wedding")
-  const theme = themeById(themeId)
+  const [themeIndex, setThemeIndex] = useState(0)
+  const theme = THEMES[themeIndex]
+  const themeId = theme.id
+
+  // Cycle through the family functions on its own (wedding, haldi, housewarming...).
+  useEffect(() => {
+    const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches
+    if (reduce) return
+    const timer = setInterval(() => setThemeIndex((i) => (i + 1) % THEMES.length), 4500)
+    return () => clearInterval(timer)
+  }, [])
 
   // Apply the function's colours to the whole page.
   useEffect(() => {
     document.documentElement.dataset.theme = themeId
   }, [themeId])
-
-  function pickTheme(id) {
-    const old = themeById(themeId)
-    setThemeId(id)
-    // Swap the example function name if the user hasn't typed their own.
-    if (!eventId.trim() || eventId === old.example || eventId === "demo-wedding-2026") {
-      setEventId(themeById(id).example)
-    }
-  }
 
   // Load saved entries for this function from the backend.
   useEffect(() => {
@@ -112,24 +112,10 @@ function App() {
     <Decoration theme={themeId} key={themeId} />
     <div className="app">
       <header className="hero">
-        <span className="hero-badge">{theme.badge}</span>
+        <span className="hero-badge" key={`b-${theme.id}`}>{theme.badge}</span>
         <div className="hero-mark" key={theme.id}><Icon name={theme.icon} size={34} strokeWidth={1.4} /></div>
         <h1>ReturnGift</h1>
-        <p>Turn your family's handwritten {theme.label.toLowerCase()} gift register into a list you can search, and know what to give back.</p>
-        <div className="theme-picker" role="radiogroup" aria-label="Which function?">
-          <span className="theme-q">Which function?</span>
-          {THEMES.map((t) => (
-            <button
-              key={t.id}
-              role="radio"
-              aria-checked={t.id === themeId}
-              className={`theme-chip ${t.id === themeId ? "active" : ""}`}
-              onClick={() => pickTheme(t.id)}
-            >
-              <Icon name={t.icon} size={16} /> {t.label}
-            </button>
-          ))}
-        </div>
+        <p>Turn your family's handwritten <span className="occasion" key={theme.id}>{theme.label.toLowerCase()}</span> gift register into a list you can search, and know what to give back.</p>
         <div className="steps">
           <span className="step-pill"><b>1</b>Photo of a page</span>
           <span className="step-pill"><b>2</b>AI reads the handwriting</span>
@@ -172,7 +158,7 @@ function App() {
         </section>
       )}
 
-      {entries.length > 0 && <AskSection onAsk={handleAsk} loading={asking} entries={entries} occasion={theme.occasion} />}
+      {entries.length > 0 && <AskSection onAsk={handleAsk} loading={asking} entries={entries} occasion="function" />}
 
       <ReturnPlanner person={person} entries={entries} onClose={() => setPerson(null)} />
 
