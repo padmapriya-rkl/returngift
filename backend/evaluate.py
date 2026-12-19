@@ -64,6 +64,12 @@ def main():
 
     for page, rows in expected.items():
         path = os.path.join(args.pages, page)
+        if not os.path.exists(path):  # "1" -> page1.jpg / page1.png / 1.jpg ...
+            for name in sorted(os.listdir(args.pages)):
+                stem = os.path.splitext(name)[0].lower()
+                if stem in (page.lower(), f"page{page}".lower()):
+                    path = os.path.join(args.pages, name)
+                    break
         print(f"\nReading {page} ...", flush=True)
         try:
             got = upload(args.api, event_id, path)
