@@ -1,3 +1,4 @@
+import { useEffect } from "react"
 // Shows everything one person gave, and suggests what to give back at their function.
 const money = (n) => Number(n || 0).toLocaleString("en-IN")
 
@@ -15,6 +16,14 @@ function suggestions(amount) {
 }
 
 function ReturnPlanner({ person, entries, onClose }) {
+  // Escape key closes the planner.
+  useEffect(() => {
+    if (!person) return
+    const onKey = (e) => e.key === "Escape" && onClose()
+    window.addEventListener("keydown", onKey)
+    return () => window.removeEventListener("keydown", onKey)
+  }, [person, onClose])
+
   if (!person) return null
   const key = person.toLowerCase()
   const theirs = entries.filter((e) => (e.name_english || "").toLowerCase() === key)

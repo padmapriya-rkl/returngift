@@ -17,15 +17,12 @@ function UploadSection({ eventId, setEventId, onUpload, loading }) {
     const f = new File([blob], "sample-page.jpg", { type: "image/jpeg" })
     setFile(f)
     setPreview(URL.createObjectURL(f))
-    await onUpload(f)
-    setFile(null)
-    setPreview(null)
+    if (await onUpload(f)) { setFile(null); setPreview(null) }
   }
 
   async function handleRead() {
-    await onUpload(file)
-    setFile(null)
-    setPreview(null)
+    // Keep the photo if reading failed, so the user can try again.
+    if (await onUpload(file)) { setFile(null); setPreview(null) }
   }
 
   return (

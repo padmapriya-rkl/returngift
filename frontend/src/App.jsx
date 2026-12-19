@@ -63,8 +63,10 @@ function App() {
         setEntries((prev) => [...prev, ...mockEntries.map((e) => ({ ...e, entryId: `${e.entryId}-${stamp}` }))])
         setBurst((b) => b + 1)
       }
+      return true
     } catch (e) {
       setError(e.message)
+      return false
     } finally {
       setLoading(false)
     }
