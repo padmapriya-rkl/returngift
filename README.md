@@ -56,6 +56,9 @@ amount, amounts written in words, an entry with no amount and repeated names). M
 | Tamil | 11 | 10/11 (91%) | 9/11 (82%) |
 | **All** | **50** | **46/50 (92%)** | **42/50 (84%)** |
 
+Across our final three runs on the same pages, names scored 88-92% and amounts 82-84%
+(the table above is the best of those runs).
+
 Photo quality matters most: on page 1 (22 lines), a skewed, compressed photo gave 11/22 correct
 amounts; a flatter retake of the same page gave 19/22. Results vary a little between runs.
 Only 2 of the 10 wrong entries were flagged yellow, so better uncertainty flagging is our main

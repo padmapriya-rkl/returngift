@@ -49,6 +49,9 @@ We wrote 50 test entries by hand on 4 pages (English, Tamil, Hindi and mixed), i
 | Tamil | 11 | 10/11 (91%) | 9/11 (82%) |
 | **All** | **50** | **46/50 (92%)** | **42/50 (84%)** |
 
+Across our final three runs on the same pages, names scored 88-92% and amounts 82-84%
+(the table above is the best of those runs).
+
 The messy page (crossed-out amount, amounts written in English and Tamil words, an entry with no
 amount) scored 10/10 on amounts. Photo quality matters most: a flatter retake of page 1 raised its
 correct amounts from 11/22 to 19/22. Prompt
