@@ -1,4 +1,4 @@
-# ReturnGift 🎁
+# ReturnGift
 
 **Every gift your family received, searchable. Know what to give back.**
 
@@ -20,13 +20,22 @@ or English), turns them into a searchable list, and answers questions like:
 
 > "We're going to Murugan uncle's daughter's wedding. What did he give us?"
 
-## Planned features
+## Features
 
-- [ ] Upload a photo of a register page
-- [ ] AI reads every entry: name, place, relation, amount
-- [ ] Review screen that highlights entries the AI is unsure about
-- [ ] Search across name spellings and scripts (முருகன் / S. Murugan / Murugan uncle)
-- [ ] "Return mode": what to give back at someone's function
+- **Read a page:** photo of a register page in, every handwritten entry out (name in its original script, name in English, gift item, amount)
+- **Mixed scripts:** Tamil, Hindi and English on the same page; Indian amounts like `1,00,000/-`
+- **Honest about uncertainty:** entries the AI isn't sure about are highlighted for a one-tap fix
+- **Ask in plain words:** "What did Muthu uncle give?" matches முத்துசாமி / Muthusamy / Muthu uncle
+- **Return planner:** tap a name to see what they gave and a suggested amount to give back
+- **Every family function:** wedding, engagement, haldi, baby shower, naming ceremony, housewarming, birthday, anniversary
+
+## Screenshots
+
+_Add after the AWS deployment: home page, entries table, Ask answer, Return planner._
+
+## Accuracy
+
+_Run `backend/evaluate.py` on the test pages and paste the table here._
 
 ## The hard part
 
@@ -45,6 +54,18 @@ or English), turns them into a searchable list, and answers questions like:
 | Gift entries | Amazon DynamoDB |
 
 ![ReturnGift architecture](docs/architecture.png)
+
+## Privacy
+
+Gift amounts are private family data. Page photos are kept in a private S3 bucket and entries in
+DynamoDB, separated by function name. Next step: sign-in with Amazon Cognito so only your family
+can see your register.
+
+## What's next
+
+- Sign-in with Amazon Cognito
+- More scripts (Kannada, Telugu, Malayalam)
+- Export to Excel/PDF, reminders before a relative's function
 
 ## Run it locally
 
@@ -66,7 +87,7 @@ Deploying to AWS: see [docs/DEPLOY.md](docs/DEPLOY.md).
 
 ```
 returngift/
-├── backend/    # Lambda functions and infrastructure
+├── backend/    # Lambda function, local server, accuracy evaluation
 ├── frontend/   # React web app
 └── docs/       # Architecture, team plan (docs/PLAN.md), demo assets
 ```
@@ -75,15 +96,16 @@ returngift/
 
 | Name | Role |
 |---|---|
-| Padmapriya R | |
-| Nikhil | |
+| Padmapriya R | Built the app: frontend, backend, AWS |
+| Nikhil | Handwritten test dataset and answer key |
 | Gandhimathi | |
 | Dhanush | |
 
 ## Progress
 
 - **17 Dec:** team formed, idea decided, repo created
-- **18 Dec:** architecture and team plan added ([docs/PLAN.md](docs/PLAN.md))
+- **18 Dec:** architecture and team plan added ([docs/PLAN.md](docs/PLAN.md)), frontend built
+- **19 Dec:** backend Lambda, Bedrock integration, festive themes, return planner, accuracy script
 
 ## AI tools used
 
