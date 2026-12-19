@@ -140,10 +140,10 @@ returngift/
 
 | Name | Role |
 |---|---|
-| **Padmapriya R** (lead) | Idea and product design; built the full app: React frontend (themes, entries, Ask, Return planner), Python Lambda backend, Bedrock prompt design, AWS deployment (API Gateway, Lambda, S3, Bedrock), accuracy evaluation script and results, documentation, demo video |
-| Nikhil | Handwritten test pages (English and Hindi) and the answer key; photo retakes for testing |
-| Gandhimathi | Demo video review, voice-over check and YouTube upload; final README review |
-| Dhanush | Testing the live app on phones and laptops; AWS Builder Center article and submission |
+| Padmapriya R | Backend (Python Lambda), Bedrock prompt design, AWS deployment |
+| Nikhil | Handwritten test pages, answer key and accuracy evaluation |
+| Gandhimathi | Frontend design (festive themes, entries, Return planner) and demo video |
+| Dhanush | Frontend features (Ask, duplicates), testing, documentation and Builder Center article |
 
 ## Progress
 
