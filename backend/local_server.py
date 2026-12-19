@@ -7,7 +7,7 @@ It turns each HTTP request into the same event shape API Gateway (HTTP API) send
 """
 import json
 import os
-from http.server import BaseHTTPRequestHandler, HTTPServer
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlparse
 
 os.environ.setdefault("USE_FAKE", "1")
@@ -49,4 +49,4 @@ class Handler(BaseHTTPRequestHandler):
 if __name__ == "__main__":
     mode = "FAKE (no AWS)" if os.environ.get("USE_FAKE") == "1" else "REAL AWS"
     print(f"ReturnGift local API on http://localhost:8000  [{mode}]")
-    HTTPServer(("localhost", 8000), Handler).serve_forever()
+    ThreadingHTTPServer(("localhost", 8000), Handler).serve_forever()
