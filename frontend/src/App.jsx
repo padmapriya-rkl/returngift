@@ -185,7 +185,7 @@ function App() {
 
       <ReturnPlanner person={person} entries={entries} onClose={() => setPerson(null)} />
 
-      <p className="footer">Built on AWS · Amazon Bedrock · Lambda · DynamoDB · S3 · Amplify</p>
+      <p className="footer">Built on AWS · Amazon Bedrock (Claude) · Lambda · API Gateway · S3</p>
     </div>
     </>
   )
