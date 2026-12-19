@@ -13,7 +13,7 @@ function UploadSection({ eventId, setEventId, onUpload, loading }) {
   }
 
   async function trySample() {
-    const blob = await (await fetch("/sample-page.jpg")).blob()
+    const blob = await (await fetch(`${import.meta.env.BASE_URL}sample-page.jpg`)).blob()
     const f = new File([blob], "sample-page.jpg", { type: "image/jpeg" })
     setFile(f)
     setPreview(URL.createObjectURL(f))

@@ -36,22 +36,26 @@ function App() {
     document.documentElement.dataset.theme = themeId
   }, [themeId])
 
+  // If the AWS backend can't be reached (the hackathon sandbox has ended), fall back to sample data.
+  const [backendDown, setBackendDown] = useState(false)
+  const live = apiConfigured && !backendDown
+
   // Load saved entries for this function from the backend.
   useEffect(() => {
-    if (!apiConfigured || !eventId.trim()) return
+    if (!live || !eventId.trim()) return
     const timer = setTimeout(() => {
       listEntries(eventId.trim())
         .then(setEntries)
-        .catch((e) => setError(e.message))
+        .catch((e) => (e instanceof TypeError ? setBackendDown(true) : setError(e.message)))
     }, 400)
     return () => clearTimeout(timer)
-  }, [eventId])
+  }, [eventId, live])
 
   async function handleUpload(file) {
     setLoading(true)
     setError("")
     try {
-      if (apiConfigured) {
+      if (live) {
         const newEntries = await uploadPage(eventId.trim(), file)
         setEntries((prev) => [...prev, ...newEntries])
         setBurst((b) => b + 1)
@@ -77,7 +81,7 @@ function App() {
     setEntries((prev) =>
       prev.map((e) => (e.entryId === entryId ? { ...e, ...fields, confidence: "verified" } : e))
     )
-    if (apiConfigured) {
+    if (live) {
       try {
         await updateEntry(eventId.trim(), entryId, fields)
       } catch (e) {
@@ -90,7 +94,7 @@ function App() {
     setError("")
     const removed = entries.find((e) => e.entryId === entryId)
     setEntries((prev) => prev.filter((e) => e.entryId !== entryId))
-    if (apiConfigured) {
+    if (live) {
       try {
         await deleteEntry(eventId.trim(), entryId)
       } catch (e) {
@@ -104,7 +108,7 @@ function App() {
     setAsking(true)
     setError("")
     try {
-      if (apiConfigured) return await askQuestion(eventId.trim(), question)
+      if (live) return await askQuestion(eventId.trim(), question)
       // No backend: simple name search in the browser.
       const q = question.toLowerCase()
       const matches = entries.filter((e) => {
@@ -147,6 +151,12 @@ function App() {
       </header>
 
       {!apiConfigured && <div className="banner demo">Demo mode: no backend connected, showing sample data.</div>}
+      {backendDown && (
+        <div className="banner demo">
+          The live AWS backend ran in a temporary hackathon sandbox that has now ended, so this page shows
+          sample data. The demo video shows it reading real handwriting on AWS.
+        </div>
+      )}
       {error && <div className="banner error"><Icon name="alert" size={16} /> {error}</div>}
 
       <UploadSection
