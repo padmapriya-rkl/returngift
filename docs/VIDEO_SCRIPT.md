@@ -1,20 +1,48 @@
-# Demo video script (under 3:00)
+# ReturnGift: demo video script (maximum 3:00)
 
-**Before recording:** sandbox deployed, `.env` pointing at the AWS API, browser at 100% zoom,
-notifications off, a real register notebook on the table, S3 + DynamoDB + Lambda consoles open
-in other tabs. Record with Windows Game Bar (**Win + Alt + R**) or OBS. Speak slowly.
+Judges see only the video, the repo and the writeup. The video must show **what it does, who
+it's for, and where AWS fits**, and it must **show AWS on screen** (mentioning it is not enough).
 
-| Time | On screen | Say |
+## Before recording
+
+- Website: https://padmapriya-rkl.github.io/returngift/
+- **The live AWS backend stops at about 10:57 PM IST on 19 Dec. Record before 9:30 PM.**
+- Function name: type a **new** one, e.g. `sharma-wedding-2`, so the list starts empty.
+- Photos: `test_pages/page2.jpg` (Tamil) and `test_pages/page3.jpg` (messy page).
+  **Do not use page1.jpg in the video.**
+- Browser zoom 100%, close other tabs, notifications off, 1080p screen recording
+  (Win+Alt+R or OBS).
+- Record the voice separately in a quiet room, or speak slowly while recording.
+
+## Script
+
+| Time | On screen | Voice |
 |---|---|---|
-| 0:00–0:15 | The physical notebook, pages turning | "At every Indian wedding, someone writes down every gift in a notebook like this. Years later, when it's your turn to attend their function, nobody remembers who gave what." |
-| 0:15–0:30 | ReturnGift home page, themes cycling (wedding → haldi → housewarming) | "ReturnGift turns that notebook into something you can search, for weddings, haldi, naming ceremonies, housewarmings, any family function." |
-| 0:30–1:05 | Take/choose photo of a mixed Tamil + Hindi + English page → "Read this page" → table appears | "I take a photo of a page. Amazon Bedrock reads the handwriting: Tamil, Hindi and English on the same page, amounts in lakhs, even '& family'." |
-| 1:05–1:25 | Point at a yellow row → "Check this" → fix → turns green | "When the AI isn't sure, it says so instead of guessing. One tap to fix it." |
-| 1:25–1:55 | Ask: "What did Muthu uncle give?" → answer | "Now I can just ask. It knows முத்துசாமி, Muthusamy and Muthu uncle are the same person." |
-| 1:55–2:15 | Tap a name → Return planner | "And when we go to their function, it tells us what they gave and what we could give back." |
-| 2:15–2:40 | Architecture diagram, then S3 (photo), DynamoDB (items), Lambda, Bedrock | "It's built on AWS: the photo goes to S3, Lambda sends it to Amazon Bedrock, and every entry is stored in DynamoDB." |
-| 2:40–2:55 | Accuracy table (README) | "On our 50 handwritten test entries, it read [X]% of names and [Y]% of amounts correctly, and flagged most of its mistakes." |
-| 2:55–3:00 | Home page | "ReturnGift. Every gift remembered." |
+| 0:00-0:15 | A real gift notebook (moi / shagun book), flipping pages. If you don't have one, show `page2.jpg` full screen. | "After every wedding or function, Indian families write every gift in a notebook: who came, what they gave. Years later, when it's our turn to give back, nobody can find it." |
+| 0:15-0:30 | The ReturnGift home page; let the theme change once (wedding, then haldi...). | "ReturnGift turns that handwritten notebook into a list you can search, in Tamil, Hindi and English, even mixed on one page." |
+| 0:30-1:05 | Type the function name. Upload **page2.jpg**, click **Read this page**. Speed up the waiting part in editing (label it "sped up"). The entries appear; scroll slowly. | "I take a photo of a page. Claude on Amazon Bedrock reads every line: the name as written in Tamil, the name in English, the gift and the amount, in Indian format." |
+| 1:05-1:25 | Point at a **yellow row**, click **Check this**, fix the amount, Save. It turns green. | "When the handwriting is unclear, it doesn't guess silently. It asks a family member to check, and fixing it takes one tap." |
+| 1:25-1:40 | Upload **page2.jpg again**: the message "This page was already added" appears. Then upload **page3.jpg**. | "Uploading the same page twice doesn't double-count. This messy page has a crossed-out amount and amounts written in words, and it still reads them." |
+| 1:40-2:05 | In **Ask**, type "What did Ramesh give?" (it finds the Tamil ரமேஷ்). Then click a name to open the **Return planner**. | "I can ask in plain English, and it finds people even when their name is written in another script. Tap a name, and it shows what they gave and what to give back." |
+| 2:05-2:35 | The **architecture diagram** (`docs/architecture.png`), then the **AWS console**: Lambda `returngift-api` Monitor tab, API Gateway `returngift`, and the S3 `returngift/` folder (Padmapriya records this part). | "The React app calls Amazon API Gateway and one AWS Lambda function. Lambda sends the photo to Claude Sonnet 4.5 on Amazon Bedrock, and stores the photos and entries in Amazon S3." |
+| 2:35-2:52 | The **Accuracy** table from the README. | "We tested it on 50 handwritten entries in four scripts: 92% of names and 84% of amounts were read correctly. The biggest factor is photo quality, so the app tells you how to take a good photo." |
+| 2:52-3:00 | The app logo, team names, GitHub link. | "ReturnGift. Never forget who gave what." |
 
-**Tips:** do one practice run, keep each step short, and cut pauses when editing (Clipchamp is
-built into Windows). Upload to YouTube as **Unlisted**.
+## Editing checklist
+
+- [ ] **Under 3:00** (cut the intro before cutting the demo)
+- [ ] The AWS console part is in the video
+- [ ] Waiting time sped up, with a small "sped up" label
+- [ ] Captions on (many judges watch muted)
+- [ ] Numbers match the README: **92% names, 84% amounts, 50 entries, 4 scripts**
+- [ ] No passwords, emails or account IDs visible on screen
+- [ ] Uploaded to YouTube as **Unlisted**, and checked in a **signed-out** browser
+
+## Who does what
+
+| Part | Person |
+|---|---|
+| Notebook intro + app recording (0:00-2:05) | Teammates |
+| AWS console clip (2:05-2:35) | Padmapriya (needs the sandbox login) |
+| Voice-over | Whoever has the clearest voice |
+| Editing + YouTube upload | Teammates |
