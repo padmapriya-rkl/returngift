@@ -209,11 +209,11 @@ def delete_entry(event_id, entry_id):
 # ---------------------------------------------------------------- AI
 
 
-def ask_model(content, max_tokens=4000):
+def ask_model(content, max_tokens=4000, temperature=0):
     resp = _bedrock.converse(
         modelId=MODEL_ID,
         messages=[{"role": "user", "content": content}],
-        inferenceConfig={"maxTokens": max_tokens, "temperature": 0},
+        inferenceConfig={"maxTokens": max_tokens, "temperature": temperature},
     )
     return "".join(p.get("text", "") for p in resp["output"]["message"]["content"])
 
@@ -232,15 +232,57 @@ def parse_json(text):
     raise ValueError("AI did not return JSON: " + text[:200])
 
 
-def read_page(image_bytes):
-    if USE_FAKE:
-        return [dict(e) for e in FAKE_ENTRIES]
+def _read_once(image_bytes, temperature):
     reply = ask_model([
         {"image": {"format": "jpeg", "source": {"bytes": image_bytes}}},
         {"text": EXTRACT_PROMPT},
-    ])
+    ], temperature=temperature)
     data = parse_json(reply)
     return data.get("entries", []) if isinstance(data, dict) else data
+
+
+def _cross_check(first, second):
+    """Flag entries where two independent readings of the page disagree."""
+    from difflib import SequenceMatcher
+    unused = list(range(len(second)))
+    for i, entry in enumerate(first):
+        name = (entry.get("name_english") or "").lower()
+        best, best_score = None, 0.0
+        for j in unused:
+            score = SequenceMatcher(None, name, (second[j].get("name_english") or "").lower()).ratio()
+            if score > best_score:
+                best, best_score = j, score
+        if best is None or best_score < 0.6:
+            if len(first) == len(second) and i in unused:  # same line count: compare line by line
+                best = i
+            else:
+                entry["confidence"] = "medium" if entry.get("confidence") == "high" else entry.get("confidence")
+                continue
+        unused.remove(best)
+        a, b = to_amount(entry.get("amount")), to_amount(second[best].get("amount"))
+        if a != b:
+            entry["confidence"] = "low"
+            other = indian(b) if b is not None else "no amount"
+            entry["notes"] = "; ".join(x for x in [entry.get("notes"), f"second reading: {other}"] if x)
+        if a is None:
+            entry["confidence"] = "low"
+    return first
+
+
+def read_page(image_bytes):
+    if USE_FAKE:
+        return [dict(e) for e in FAKE_ENTRIES]
+    # Read the page twice at the same time; where the two readings disagree, ask a human to check.
+    from concurrent.futures import ThreadPoolExecutor
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        main = pool.submit(_read_once, image_bytes, 0)
+        check = pool.submit(_read_once, image_bytes, 0.7)
+        first = main.result()
+        try:
+            second = check.result()
+        except Exception:
+            return first
+    return _cross_check(first, second)
 
 
 def answer_question(entries, question):
