@@ -11,12 +11,21 @@ function UploadSection({ eventId, setEventId, onUpload, loading }) {
     setPreview(URL.createObjectURL(f))
   }
 
+  async function handleRead() {
+    await onUpload(file)
+    setFile(null)
+    setPreview(null)
+  }
+
   return (
     <section className="card">
-      <h2>1. Add a page</h2>
+      <div className="card-head">
+        <h2><span className="num">1</span>Add a page</h2>
+        <span className="card-sub">Tamil · Hindi · English, even mixed on one page</span>
+      </div>
 
-      <label>
-        Function name
+      <label className="field">
+        <span className="field-label">Function name</span>
         <input
           type="text"
           value={eventId}
@@ -25,17 +34,33 @@ function UploadSection({ eventId, setEventId, onUpload, loading }) {
         />
       </label>
 
-      <label>
-        Photo of the gift register page
-        <input type="file" accept="image/*" capture="environment" onChange={handleFile} />
-      </label>
-      <p className="tip">Tip: hold the phone straight above the page, in good light.</p>
+      {!preview && (
+        <label className="dropzone">
+          <input type="file" accept="image/*" capture="environment" onChange={handleFile} />
+          <span className="icon">📷</span>
+          <strong>Take a photo of the register page</strong>
+          <small>or tap to choose one from your gallery</small>
+        </label>
+      )}
 
-      {preview && <img src={preview} alt="Page preview" className="preview" />}
+      {preview && (
+        <div className={`preview-wrap ${loading ? "reading" : ""}`}>
+          <img src={preview} alt="Register page to read" className="preview" />
+        </div>
+      )}
 
-      <button disabled={!file || !eventId || loading} onClick={() => onUpload(file)}>
-        {loading ? "Reading page..." : "Read this page"}
-      </button>
+      <p className="tip">💡 Hold the phone straight above the page, in good light.</p>
+
+      <div style={{ display: "flex", gap: 8 }}>
+        <button className="wide" disabled={!file || !eventId.trim() || loading} onClick={handleRead}>
+          {loading ? (<><span className="spinner" />Reading the handwriting…</>) : "Read this page"}
+        </button>
+        {preview && !loading && (
+          <button className="ghost" onClick={() => { setFile(null); setPreview(null) }}>
+            Change
+          </button>
+        )}
+      </div>
     </section>
   )
 }

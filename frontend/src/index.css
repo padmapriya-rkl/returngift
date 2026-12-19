@@ -1,0 +1,32 @@
+:root {
+  --bg: #fbf7f1;
+  --paper: #ffffff;
+  --ink: #2b2118;
+  --muted: #7a6a5c;
+  --line: #eadfd2;
+  --maroon: #8a1c2b;
+  --maroon-dark: #6b1421;
+  --gold: #c8952e;
+  --gold-soft: #fbf1dc;
+  --green-soft: #e8f5ec;
+  --green: #2f7a4b;
+  --amber-soft: #fff4d6;
+  --amber: #a86b00;
+  --radius: 14px;
+  --font: "Noto Sans", "Noto Sans Tamil", "Noto Sans Devanagari", "Noto Sans Kannada", system-ui, sans-serif;
+  --display: "Fraunces", Georgia, serif;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font);
+  font-size: 15px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+h1, h2, h3 { font-family: var(--display); font-weight: 600; margin: 0; }

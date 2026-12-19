@@ -83,12 +83,24 @@ function App() {
     }
   }
 
+  const total = entries.reduce((sum, e) => sum + (Number(e.amount) || 0), 0)
+  const toReview = entries.filter((e) => e.confidence !== "high" && e.confidence !== "verified").length
+
   return (
     <div className="app">
-      <h1>ReturnGift 🎁</h1>
-      <p>Every gift your family received, searchable.</p>
-      {!apiConfigured && <p className="tip">Demo mode: no backend connected, showing sample data.</p>}
-      {error && <p className="error">{error}</p>}
+      <header className="hero">
+        <span className="hero-badge">Wedding season · Moi · Shagun</span>
+        <h1>ReturnGift 🎁</h1>
+        <p>Turn your family's handwritten gift register into a list you can search, and know what to give back.</p>
+        <div className="steps">
+          <span className="step-pill"><b>1</b>Photo of a page</span>
+          <span className="step-pill"><b>2</b>AI reads the handwriting</span>
+          <span className="step-pill"><b>3</b>Ask who gave what</span>
+        </div>
+      </header>
+
+      {!apiConfigured && <div className="banner demo">Demo mode: no backend connected, showing sample data.</div>}
+      {error && <div className="banner error">⚠ {error}</div>}
 
       <UploadSection
         eventId={eventId}
@@ -98,13 +110,26 @@ function App() {
       />
 
       {entries.length > 0 && (
+        <div className="stats">
+          <div className="stat"><div className="label">Entries</div><div className="value">{entries.length}</div></div>
+          <div className="stat money"><div className="label">Total received</div><div className="value">₹{total.toLocaleString("en-IN")}</div></div>
+          <div className="stat review"><div className="label">To check</div><div className="value">{toReview}</div></div>
+        </div>
+      )}
+
+      {entries.length > 0 && (
         <section className="card">
-          <h2>2. Check the entries</h2>
+          <div className="card-head">
+            <h2><span className="num">2</span>Check the entries</h2>
+            <span className="card-sub">Yellow rows were hard to read. Tap “Check this” to fix them.</span>
+          </div>
           <EntriesTable entries={entries} onSave={handleSave} />
         </section>
       )}
 
-      {entries.length > 0 && <AskSection onAsk={handleAsk} loading={asking} />}
+      {entries.length > 0 && <AskSection onAsk={handleAsk} loading={asking} entries={entries} />}
+
+      <p className="footer">Built on AWS · Amazon Bedrock · Lambda · DynamoDB · S3 · Amplify</p>
     </div>
   )
 }

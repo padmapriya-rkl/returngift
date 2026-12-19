@@ -178,7 +178,7 @@ def answer_question(entries, question):
         hits = [e for e in entries if any(w in q for w in (e.get("name_english") or "").lower().split() if len(w) > 2)]
         if not hits:
             return {"answer": "No matching entry found.", "matches": []}
-        return {"answer": ". ".join(f"{e['name_english']} gave Rs. {e.get('amount')}" for e in hits) + ".",
+        return {"answer": ". ".join(f"{e['name_english']} gave Rs. {indian(e.get('amount'))}" for e in hits) + ".",
                 "matches": [e["entryId"] for e in hits]}
     keep = ["entryId", "name_original", "name_english", "place", "relation", "gift_item", "amount", "notes"]
     compact = [{k: e.get(k) for k in keep} for e in entries]
@@ -187,6 +187,21 @@ def answer_question(entries, question):
     return {"answer": result.get("answer", ""), "matches": result.get("matches", [])}
 
 # ---------------------------------------------------------------- helpers
+
+
+def indian(n):
+    """12345678 -> '1,23,45,678' (Indian digit grouping)."""
+    if n is None:
+        return "?"
+    s = str(int(n))
+    if len(s) <= 3:
+        return s
+    head, tail = s[:-3], s[-3:]
+    parts = []
+    while len(head) > 2:
+        parts.insert(0, head[-2:])
+        head = head[:-2]
+    return ",".join([head] + parts + [tail]) if head else ",".join(parts + [tail])
 
 
 def to_amount(value):

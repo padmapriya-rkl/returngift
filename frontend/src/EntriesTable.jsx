@@ -1,10 +1,21 @@
 import { useState } from "react"
 
+const money = (n) => (n != null ? Number(n).toLocaleString("en-IN") : "?")
+
 function EntriesTable({ entries, onSave }) {
   const [editingId, setEditingId] = useState(null)
   const [draft, setDraft] = useState({ name_english: "", amount: "" })
+  const [filter, setFilter] = useState("")
 
-  const total = entries.reduce((sum, e) => sum + (e.amount || 0), 0)
+  const total = entries.reduce((sum, e) => sum + (Number(e.amount) || 0), 0)
+  const f = filter.trim().toLowerCase()
+  const shown = f
+    ? entries.filter((e) =>
+        [e.name_original, e.name_english, e.gift_item, e.place, e.notes]
+          .filter(Boolean)
+          .some((v) => String(v).toLowerCase().includes(f))
+      )
+    : entries
 
   function startEdit(e) {
     setEditingId(e.entryId)
@@ -26,67 +37,91 @@ function EntriesTable({ entries, onSave }) {
   }
 
   return (
-    <table className="entries">
-      <thead>
-        <tr>
-          <th>#</th>
-          <th>Written as</th>
-          <th>Name</th>
-          <th>Amount (₹)</th>
-          <th>Check</th>
-        </tr>
-      </thead>
-      <tbody>
-        {entries.map((e, i) =>
-          editingId === e.entryId ? (
-            <tr key={e.entryId} className="editing">
-              <td>{i + 1}</td>
-              <td>{e.name_original}</td>
-              <td>
-                <input
-                  value={draft.name_english}
-                  onChange={(ev) => setDraft({ ...draft, name_english: ev.target.value })}
-                />
-              </td>
-              <td>
-                <input
-                  type="number"
-                  value={draft.amount}
-                  onChange={(ev) => setDraft({ ...draft, amount: ev.target.value })}
-                />
-              </td>
-              <td>
-                <button className="small" onClick={() => save(e)}>Save</button>
-                <button className="small secondary" onClick={() => setEditingId(null)}>Cancel</button>
-              </td>
-            </tr>
-          ) : (
-            <tr key={e.entryId} className={rowClass(e)}>
-              <td>{i + 1}</td>
-              <td>{e.name_original}</td>
-              <td>
-                {e.name_english || "?"} {e.notes && <small>({e.notes})</small>}
-                {e.gift_item && <div><small>🎁 {e.gift_item}</small></div>}
-              </td>
-              <td>{e.amount != null ? e.amount.toLocaleString("en-IN") : "?"}</td>
-              <td>
-                {e.confidence === "high" && "✅"}
-                {e.confidence === "verified" && "✔️ Fixed"}
-                {e.confidence !== "high" && e.confidence !== "verified" && (
-                  <button className="small warn" onClick={() => startEdit(e)}>⚠️ Review</button>
-                )}
-              </td>
-            </tr>
-          )
-        )}
-      </tbody>
-      <tfoot>
-        <tr>
-          <td colSpan="3">Total</td>
-          <td colSpan="2">₹{total.toLocaleString("en-IN")}</td>
-        </tr>
-      </tfoot>
-    </table>
+    <>
+      <div className="table-tools">
+        <input
+          type="search"
+          value={filter}
+          onChange={(ev) => setFilter(ev.target.value)}
+          placeholder="🔍 Filter by name, gift or place…"
+        />
+      </div>
+
+      <table className="entries">
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Written as</th>
+            <th>Name</th>
+            <th>Amount (₹)</th>
+            <th>Check</th>
+          </tr>
+        </thead>
+        <tbody>
+          {shown.map((e) =>
+            editingId === e.entryId ? (
+              <tr key={e.entryId} className="editing">
+                <td className="idx">{entries.indexOf(e) + 1}</td>
+                <td className="orig" data-label="Written as">{e.name_original}</td>
+                <td data-label="Name">
+                  <input
+                    value={draft.name_english}
+                    onChange={(ev) => setDraft({ ...draft, name_english: ev.target.value })}
+                    placeholder="Name in English"
+                    autoFocus
+                  />
+                </td>
+                <td data-label="Amount (₹)">
+                  <input
+                    type="number"
+                    value={draft.amount}
+                    onChange={(ev) => setDraft({ ...draft, amount: ev.target.value })}
+                    placeholder="Amount"
+                  />
+                </td>
+                <td className="actions">
+                  <button className="small" onClick={() => save(e)}>Save</button>
+                  <button className="small ghost" onClick={() => setEditingId(null)}>Cancel</button>
+                </td>
+              </tr>
+            ) : (
+              <tr key={e.entryId} className={rowClass(e)}>
+                <td className="idx">{entries.indexOf(e) + 1}</td>
+                <td className="orig" data-label="Written as">
+                  {e.name_original || "?"}
+                  {e.script && <span className={`badge ${e.script}`}>{e.script}</span>}
+                </td>
+                <td data-label="Name">
+                  {e.name_english || "?"}
+                  {(e.notes || e.gift_item || e.place || e.relation) && (
+                    <span className="meta">
+                      {[e.gift_item && `🎁 ${e.gift_item}`, e.relation, e.place, e.notes]
+                        .filter(Boolean)
+                        .join(" · ")}
+                    </span>
+                  )}
+                </td>
+                <td className="amount" data-label="Amount (₹)">{money(e.amount)}</td>
+                <td className="actions">
+                  {e.confidence === "high" && <span className="status-ok">✓ Read</span>}
+                  {e.confidence === "verified" && <span className="status-fixed">✔ Fixed</span>}
+                  {e.confidence !== "high" && e.confidence !== "verified" && (
+                    <button className="small warn" onClick={() => startEdit(e)}>⚠ Check this</button>
+                  )}
+                </td>
+              </tr>
+            )
+          )}
+        </tbody>
+        <tfoot>
+          <tr>
+            <td colSpan="3">{f ? `Showing ${shown.length} of ${entries.length}` : "Total received"}</td>
+            <td colSpan="2" className="money">₹{money(total)}</td>
+          </tr>
+        </tfoot>
+      </table>
+      {shown.length === 0 && <p className="empty">No entries match “{filter}”.</p>}
+    </>
   )
 }
 
