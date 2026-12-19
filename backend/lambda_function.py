@@ -53,7 +53,14 @@ Rules:
 - Amounts written in words (English, Tamil or Hindi, e.g. "five thousand one", "ஐந்நூற்று ஒன்று",
   "पाँच सौ एक") must be converted to the number (5001, 501, 501).
 - If an amount is crossed out and a new one written, use the new amount and put the old one in notes.
-- Read digits carefully: 1/7, 2/7, 4/6, 3/5 are often confused in handwriting. If unsure, use "low" or "medium".
+- "₹" or "Rs" before an amount is the rupee sign, NOT a digit (it often looks like a 2, 3, 7 or Z).
+  "/-" or "/" after an amount means "only", NOT a digit (it often looks like a 1).
+  So "₹6,500/-" is 6500 - never 36500, 26500 or 65001.
+- Gift amounts are almost always round: they end in 000, 500, 100, 001, 501, 101 or 51.
+  If your reading is not like that, look again; if still unsure, use "low" confidence.
+- Read digits carefully: 1/7, 2/7, 4/6, 3/5, 0/6 are often confused in handwriting.
+- Pages can have several sections with their own headings. Read every section and every numbered
+  line; return exactly one entry per numbered line, in order.
 - Use "low" or "medium" confidence whenever any part is unclear.
 - Never invent entries or amounts. Ignore headings, page numbers and line numbers.
 - If the page has no entries, return []."""
