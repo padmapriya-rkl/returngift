@@ -1,0 +1,306 @@
+"""ReturnGift backend: one AWS Lambda function behind API Gateway (HTTP API).
+
+Routes
+  POST /upload             {eventId, image (base64 JPEG)}  -> {entries: [...]}
+  GET  /entries?eventId=..                                 -> {entries: [...]}
+  PUT  /entries/{entryId}  {eventId, name_english, amount} -> {entry}
+  POST /ask                {eventId, question}             -> {answer, matches}
+
+Environment variables
+  TABLE_NAME  DynamoDB table (partition key eventId, sort key entryId)
+  BUCKET_NAME S3 bucket for page photos
+  MODEL_ID    Bedrock model ID, e.g. apac.amazon.nova-lite-v1:0
+  USE_FAKE    "1" to run without AWS (in-memory storage + sample AI reply)
+"""
+import base64
+import json
+import os
+import re
+import uuid
+from datetime import datetime, timezone
+from decimal import Decimal
+
+USE_FAKE = os.environ.get("USE_FAKE") == "1"
+TABLE_NAME = os.environ.get("TABLE_NAME", "ReturnGiftEntries")
+BUCKET_NAME = os.environ.get("BUCKET_NAME", "")
+MODEL_ID = os.environ.get("MODEL_ID", "apac.amazon.nova-lite-v1:0")
+
+EXTRACT_PROMPT = """You are reading one page of an Indian family's wedding/function gift register
+(called moi in Tamil, shagun in Hindi). Each line records who gave a gift and how much.
+The photo may be rotated or slanted. Entries may be in Tamil, Hindi, Kannada or English, or mixed.
+Amounts may look like "Rs.501", "1000/-", "1,00,000/-" (Indian digit grouping).
+
+Return ONLY a JSON array, no explanation. One object per entry:
+{"name_original": "name exactly as written, in its original script - do not translate",
+ "script": "tamil|hindi|kannada|english|mixed",
+ "name_english": "the name in English letters",
+ "place": null, "relation": null,
+ "gift_item": "item if written (gold chain, sofa set...) else null",
+ "amount": number in rupees or null if unreadable,
+ "notes": "e.g. '& family', crossed-out amount, else null",
+ "confidence": "high|medium|low"}
+
+Rules:
+- If an amount is crossed out and a new one written, use the new amount and mention the old one in notes.
+- Use "low" or "medium" confidence whenever any part is unclear.
+- Never invent entries or amounts. Ignore headings, page numbers and line numbers.
+- If the page has no entries, return []."""
+
+ASK_PROMPT = """You help an Indian family look up their wedding gift register (moi / shagun book).
+
+All saved entries (JSON):
+{entries}
+
+Question: "{question}"
+
+Rules:
+- Answer ONLY from these entries. If nothing matches, say so plainly.
+- The same person can be written differently: other scripts, spellings, initials, or with
+  words like uncle, family, "& co", or a place (e.g. "முத்துசாமி", "Muthusamy", "Muthu uncle").
+  Treat them as the same person when reasonable, and say when you are not sure.
+- If the user is going to someone's function and asks what to give, tell them what that
+  person gave before and that families usually return the same amount or a little more.
+- Format amounts in Indian style (Rs. 1,00,000). Keep the answer short and friendly.
+
+Return ONLY JSON: {{"answer": "...", "matches": ["entryId", ...]}}"""
+
+FAKE_ENTRIES = [
+    {"name_original": "Ramesh & Family", "script": "english", "name_english": "Ramesh",
+     "gift_item": None, "amount": 50000, "notes": "& family", "confidence": "high"},
+    {"name_original": "सुनीता शर्मा", "script": "hindi", "name_english": "Sunita Sharma",
+     "gift_item": "gold chain", "amount": 90000, "notes": None, "confidence": "high"},
+    {"name_original": "लक्ष्मी देवी", "script": "hindi", "name_english": "Lakshmi Devi",
+     "gift_item": "silver plate", "amount": 12000, "notes": None, "confidence": "medium"},
+]
+FIELDS = ["name_original", "script", "name_english", "place", "relation", "gift_item", "notes"]
+
+# ---------------------------------------------------------------- storage
+
+_memory = {}  # used only when USE_FAKE=1
+
+if not USE_FAKE:
+    import boto3
+    from boto3.dynamodb.conditions import Key
+    _s3 = boto3.client("s3")
+    _bedrock = boto3.client("bedrock-runtime")
+    _table = boto3.resource("dynamodb").Table(TABLE_NAME)
+
+
+def save_photo(event_id, image_bytes):
+    key = f"{event_id}/{uuid.uuid4()}.jpg"
+    if not USE_FAKE and BUCKET_NAME:
+        _s3.put_object(Bucket=BUCKET_NAME, Key=key, Body=image_bytes, ContentType="image/jpeg")
+    return key
+
+
+def put_entries(items):
+    if USE_FAKE:
+        for it in items:
+            _memory[(it["eventId"], it["entryId"])] = dict(it)
+        return
+    with _table.batch_writer() as batch:
+        for it in items:
+            batch.put_item(Item=it)
+
+
+def list_entries(event_id):
+    if USE_FAKE:
+        items = [v for (ev, _), v in _memory.items() if ev == event_id]
+    else:
+        items, kwargs = [], {"KeyConditionExpression": Key("eventId").eq(event_id)}
+        while True:
+            page = _table.query(**kwargs)
+            items += page.get("Items", [])
+            if "LastEvaluatedKey" not in page:
+                break
+            kwargs["ExclusiveStartKey"] = page["LastEvaluatedKey"]
+    return sorted(items, key=lambda i: i.get("createdAt", ""))
+
+
+def update_entry(event_id, entry_id, fields):
+    if USE_FAKE:
+        item = _memory.get((event_id, entry_id))
+        if item is None:
+            return None
+        item.update(fields)
+        return item
+    names, values, sets = {}, {}, []
+    for i, (k, v) in enumerate(fields.items()):
+        names[f"#f{i}"], values[f":v{i}"] = k, v
+        sets.append(f"#f{i} = :v{i}")
+    return _table.update_item(
+        Key={"eventId": event_id, "entryId": entry_id},
+        UpdateExpression="SET " + ", ".join(sets),
+        ExpressionAttributeNames=names, ExpressionAttributeValues=values,
+        ConditionExpression="attribute_exists(entryId)", ReturnValues="ALL_NEW",
+    )["Attributes"]
+
+# ---------------------------------------------------------------- AI
+
+
+def ask_model(content, max_tokens=4000):
+    resp = _bedrock.converse(
+        modelId=MODEL_ID,
+        messages=[{"role": "user", "content": content}],
+        inferenceConfig={"maxTokens": max_tokens, "temperature": 0},
+    )
+    return "".join(p.get("text", "") for p in resp["output"]["message"]["content"])
+
+
+def parse_json(text):
+    text = re.sub(r"```(?:json)?", "", text).strip()
+    pairs = [("[", "]"), ("{", "}")]
+    pairs.sort(key=lambda p: text.find(p[0]) if text.find(p[0]) != -1 else len(text))
+    for o, c in pairs:  # try whichever bracket comes first
+        s, e = text.find(o), text.rfind(c)
+        if s != -1 and e > s:
+            try:
+                return json.loads(text[s:e + 1])
+            except json.JSONDecodeError:
+                pass
+    raise ValueError("AI did not return JSON: " + text[:200])
+
+
+def read_page(image_bytes):
+    if USE_FAKE:
+        return [dict(e) for e in FAKE_ENTRIES]
+    reply = ask_model([
+        {"image": {"format": "jpeg", "source": {"bytes": image_bytes}}},
+        {"text": EXTRACT_PROMPT},
+    ])
+    data = parse_json(reply)
+    return data.get("entries", []) if isinstance(data, dict) else data
+
+
+def answer_question(entries, question):
+    if USE_FAKE:
+        q = question.lower()
+        hits = [e for e in entries if any(w in q for w in (e.get("name_english") or "").lower().split() if len(w) > 2)]
+        if not hits:
+            return {"answer": "No matching entry found.", "matches": []}
+        return {"answer": ". ".join(f"{e['name_english']} gave Rs. {e.get('amount')}" for e in hits) + ".",
+                "matches": [e["entryId"] for e in hits]}
+    keep = ["entryId", "name_original", "name_english", "place", "relation", "gift_item", "amount", "notes"]
+    compact = [{k: e.get(k) for k in keep} for e in entries]
+    prompt = ASK_PROMPT.format(entries=json.dumps(compact, default=str, ensure_ascii=False), question=question)
+    result = parse_json(ask_model([{"text": prompt}], max_tokens=1000))
+    return {"answer": result.get("answer", ""), "matches": result.get("matches", [])}
+
+# ---------------------------------------------------------------- helpers
+
+
+def to_amount(value):
+    if value is None:
+        return None
+    match = re.search(r"\d[\d,]*(\.\d+)?", str(value))  # "Rs.501", "1,00,000/-", 5000
+    try:
+        return Decimal(match.group(0).replace(",", "")) if match else None
+    except Exception:
+        return None
+
+
+class _Enc(json.JSONEncoder):
+    def default(self, o):
+        if isinstance(o, Decimal):
+            return int(o) if o == o.to_integral_value() else float(o)
+        return super().default(o)
+
+
+def respond(status, body):
+    return {
+        "statusCode": status,
+        "headers": {"Content-Type": "application/json",
+                    "Access-Control-Allow-Origin": "*",
+                    "Access-Control-Allow-Headers": "*",
+                    "Access-Control-Allow-Methods": "GET,POST,PUT,OPTIONS"},
+        "body": json.dumps(body, cls=_Enc, ensure_ascii=False),
+    }
+
+
+def body_of(event):
+    raw = event.get("body") or "{}"
+    if event.get("isBase64Encoded"):
+        raw = base64.b64decode(raw).decode("utf-8")
+    return json.loads(raw)
+
+# ---------------------------------------------------------------- routes
+
+
+def handle_upload(body):
+    event_id, image_b64 = (body.get("eventId") or "").strip(), body.get("image") or ""
+    if not event_id or not image_b64:
+        return respond(400, {"error": "eventId and image are required"})
+    if "," in image_b64[:100]:  # strip "data:image/jpeg;base64,"
+        image_b64 = image_b64.split(",", 1)[1]
+    image = base64.b64decode(image_b64)
+    key = save_photo(event_id, image)
+    try:
+        raw_entries = read_page(image)
+    except Exception as exc:
+        return respond(502, {"error": f"Could not read the page: {exc}"})
+    now = datetime.now(timezone.utc).isoformat()
+    items = []
+    for i, raw in enumerate(raw_entries):
+        item = {"eventId": event_id, "entryId": str(uuid.uuid4()), "pageKey": key,
+                "createdAt": f"{now}#{i:03d}", "amount": to_amount(raw.get("amount")),
+                "confidence": (raw.get("confidence") or "low").lower()}
+        for f in FIELDS:
+            item[f] = raw.get(f) or None
+        items.append(item)
+    put_entries(items)
+    return respond(200, {"entries": items})
+
+
+def handle_list(params):
+    event_id = (params or {}).get("eventId")
+    if not event_id:
+        return respond(400, {"error": "eventId is required"})
+    return respond(200, {"entries": list_entries(event_id)})
+
+
+def handle_update(entry_id, body):
+    event_id = body.get("eventId")
+    if not event_id:
+        return respond(400, {"error": "eventId is required"})
+    fields = {"confidence": "verified"}
+    for f in FIELDS:
+        if f in body:
+            fields[f] = body[f] or None
+    if "amount" in body:
+        fields["amount"] = to_amount(body["amount"])
+    entry = update_entry(event_id, entry_id, fields)
+    if entry is None:
+        return respond(404, {"error": "Entry not found"})
+    return respond(200, {"entry": entry})
+
+
+def handle_ask(body):
+    event_id, question = body.get("eventId"), (body.get("question") or "").strip()
+    if not event_id or not question:
+        return respond(400, {"error": "eventId and question are required"})
+    entries = list_entries(event_id)
+    if not entries:
+        return respond(200, {"answer": "No entries saved for this function yet.", "matches": []})
+    try:
+        return respond(200, answer_question(entries, question))
+    except Exception as exc:
+        return respond(502, {"error": f"Could not answer: {exc}"})
+
+
+def lambda_handler(event, context):
+    method = event.get("requestContext", {}).get("http", {}).get("method", "GET")
+    path = event.get("rawPath", "/")
+    if method == "OPTIONS":
+        return respond(200, {})
+    try:
+        if method == "POST" and path.endswith("/upload"):
+            return handle_upload(body_of(event))
+        if method == "GET" and path.endswith("/entries"):
+            return handle_list(event.get("queryStringParameters"))
+        if method == "PUT" and "/entries/" in path:
+            return handle_update(path.rsplit("/", 1)[-1], body_of(event))
+        if method == "POST" and path.endswith("/ask"):
+            return handle_ask(body_of(event))
+        return respond(404, {"error": f"No route for {method} {path}"})
+    except Exception as exc:
+        return respond(500, {"error": str(exc)})

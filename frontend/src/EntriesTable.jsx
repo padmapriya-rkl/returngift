@@ -64,7 +64,10 @@ function EntriesTable({ entries, onSave }) {
             <tr key={e.entryId} className={rowClass(e)}>
               <td>{i + 1}</td>
               <td>{e.name_original}</td>
-              <td>{e.name_english || "?"} {e.notes && <small>({e.notes})</small>}</td>
+              <td>
+                {e.name_english || "?"} {e.notes && <small>({e.notes})</small>}
+                {e.gift_item && <div><small>🎁 {e.gift_item}</small></div>}
+              </td>
               <td>{e.amount != null ? e.amount.toLocaleString("en-IN") : "?"}</td>
               <td>
                 {e.confidence === "high" && "✅"}

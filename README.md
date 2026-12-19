@@ -46,6 +46,22 @@ or English), turns them into a searchable list, and answers questions like:
 
 ![ReturnGift architecture](docs/architecture.png)
 
+## Run it locally
+
+```bash
+# backend (fake AI mode, no AWS needed)
+cd backend
+python local_server.py
+
+# frontend (new terminal)
+cd frontend
+echo VITE_API_URL=http://localhost:8000 > .env
+npm install
+npm run dev
+```
+
+Deploying to AWS: see [docs/DEPLOY.md](docs/DEPLOY.md).
+
 ## Repository structure
 
 ```
@@ -71,4 +87,4 @@ returngift/
 
 ## AI tools used
 
-To be listed here, as the hackathon rules require.
+- **Claude (Anthropic)**: coding assistant for the backend Lambda, API client and deployment guide; also used to plan the architecture and test handwriting reading.
