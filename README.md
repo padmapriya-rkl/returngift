@@ -85,12 +85,25 @@ DynamoDB: set `TABLE_NAME` and it uses a table instead.
 
 ![ReturnGift architecture](docs/architecture.png)
 
-## Privacy
+## Security and privacy
 
-Gift amounts are private family data. Page photos and entries are kept in a private S3 bucket,
-separated by function name. The bucket is private (no public access); only the Lambda
-function's role can read or write it. Next step: sign-in with Amazon Cognito so only your family
-can see your register.
+Gift amounts are private family data, so we are explicit about what is and isn't protected today.
+
+**In place now**
+- Photos and entries are in a private S3 bucket (no public access); only the Lambda function's
+  role can read or write them, and the app only talks to the API.
+- Each family function's entries are kept separately, by function name.
+- Uploads are checked: JPEG only, 8 MB maximum, and the AI's output is validated before saving.
+- Errors shown to users are generic; details are logged to Amazon CloudWatch only.
+- The same page can't be added twice (SHA-256 check), so totals are never double-counted.
+
+**Not yet, and planned**
+- **No sign-in yet.** Anyone who knows a function's exact name can open its entries. Until sign-in
+  exists, use a name that is hard to guess (e.g. `priya-wedding-7f3k`). Next step: Amazon Cognito
+  sign-in, with each function owned by a user and checked in Lambda on every request.
+- Entries are one JSON file per function in S3, which is simple but not built for many people
+  editing the same function at the same moment. The backend already supports DynamoDB
+  (set `TABLE_NAME`), which we would use outside the sandbox.
 
 ## What's next
 

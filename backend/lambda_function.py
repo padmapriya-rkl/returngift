@@ -23,6 +23,7 @@ from datetime import datetime, timezone
 from decimal import Decimal
 
 USE_FAKE = os.environ.get("USE_FAKE") == "1"
+MAX_IMAGE_BYTES = 8 * 1024 * 1024
 # Leave TABLE_NAME empty to keep entries as a JSON file in S3 instead of DynamoDB.
 TABLE_NAME = os.environ.get("TABLE_NAME", "")
 PREFIX = os.environ.get("S3_PREFIX", "returngift/")
@@ -326,7 +327,14 @@ def handle_upload(body):
         return respond(400, {"error": "eventId and image are required"})
     if "," in image_b64[:100]:  # strip "data:image/jpeg;base64,"
         image_b64 = image_b64.split(",", 1)[1]
-    image = base64.b64decode(image_b64)
+    try:
+        image = base64.b64decode(image_b64, validate=True)
+    except Exception:
+        return respond(400, {"error": "The photo could not be read. Please try again."})
+    if len(image) > MAX_IMAGE_BYTES:
+        return respond(413, {"error": "The photo is too large (max 8 MB)."})
+    if not image.startswith(b"\xff\xd8"):
+        return respond(400, {"error": "Please upload a JPEG photo."})
 
     # Same photo already added to this function? Don't read it twice.
     page_hash = hashlib.sha256(image).hexdigest()
@@ -335,9 +343,10 @@ def handle_upload(body):
 
     key = save_photo(event_id, image)
     try:
-        raw_entries = read_page(image)
+        raw_entries = [e for e in read_page(image) if isinstance(e, dict)][:200]
     except Exception as exc:
-        return respond(502, {"error": f"Could not read the page: {exc}"})
+        print("read_page failed:", repr(exc))  # details go to CloudWatch, not to the user
+        return respond(502, {"error": "Could not read the page. Please try again, or use a clearer photo."})
     now = datetime.now(timezone.utc).isoformat()
     items = []
     for i, raw in enumerate(raw_entries):
@@ -345,7 +354,10 @@ def handle_upload(body):
                 "createdAt": f"{now}#{i:03d}", "amount": to_amount(raw.get("amount")),
                 "confidence": (raw.get("confidence") or "low").lower()}
         for f in FIELDS:
-            item[f] = raw.get(f) or None
+            value = raw.get(f)
+            item[f] = str(value)[:200] if value not in (None, "") else None
+        if item["confidence"] not in ("high", "medium", "low"):
+            item["confidence"] = "low"
         items.append(item)
     put_entries(items)
     return respond(200, {"entries": items})
@@ -393,7 +405,8 @@ def handle_ask(body):
     try:
         return respond(200, answer_question(entries, question))
     except Exception as exc:
-        return respond(502, {"error": f"Could not answer: {exc}"})
+        print("answer_question failed:", repr(exc))
+        return respond(502, {"error": "Could not answer right now. Please try again."})
 
 
 def lambda_handler(event, context):
@@ -414,4 +427,5 @@ def lambda_handler(event, context):
             return handle_ask(body_of(event))
         return respond(404, {"error": f"No route for {method} {path}"})
     except Exception as exc:
-        return respond(500, {"error": str(exc)})
+        print("unhandled error:", repr(exc))
+        return respond(500, {"error": "Something went wrong. Please try again."})
