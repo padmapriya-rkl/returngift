@@ -447,3 +447,10 @@ body, .card, .stat, button, input, .hero, .hero h1, .hero-badge, .step-pill b {
 @media (prefers-reduced-motion: reduce) {
   .celebration, .confetti { display: none; }
 }
+
+/* ---------- duplicates ---------- */
+.badge.dup { background: #fde8e8; color: #a12b2b; }
+.entries .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.entries .actions button + button { margin-left: 0; }
+button.remove { color: var(--muted); padding: 4px 10px; font-size: 12px; }
+button.remove:hover:not(:disabled) { color: #a12b2b; border-color: #f2c4c4; background: #fdf2f2; }

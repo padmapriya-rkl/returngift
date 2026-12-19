@@ -46,6 +46,10 @@ export async function updateEntry(eventId, entryId, fields) {
   return data.entry
 }
 
+export async function deleteEntry(eventId, entryId) {
+  await call(`/entries/${entryId}?eventId=${encodeURIComponent(eventId)}`, { method: "DELETE" })
+}
+
 export async function askQuestion(eventId, question) {
   const data = await call("/ask", { method: "POST", body: JSON.stringify({ eventId, question }) })
   return data.answer

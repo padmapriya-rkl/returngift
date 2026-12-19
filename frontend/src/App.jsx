@@ -8,7 +8,7 @@ import Icon from "./Icon"
 import Decoration from "./Decoration"
 import Celebration, { Confetti } from "./Celebration"
 import { mockEntries } from "./mockData"
-import { apiConfigured, askQuestion, listEntries, updateEntry, uploadPage } from "./api"
+import { apiConfigured, askQuestion, deleteEntry, listEntries, updateEntry, uploadPage } from "./api"
 import "./App.css"
 
 function App() {
@@ -57,6 +57,7 @@ function App() {
         setBurst((b) => b + 1)
       } else {
         // No backend configured: use sample data so the UI still works.
+        if (entries.length > 0) throw new Error("This page was already added to this function.")
         await new Promise((r) => setTimeout(r, 1500))
         const stamp = Date.now()
         setEntries((prev) => [...prev, ...mockEntries.map((e) => ({ ...e, entryId: `${e.entryId}-${stamp}` }))])
@@ -79,6 +80,20 @@ function App() {
         await updateEntry(eventId.trim(), entryId, fields)
       } catch (e) {
         setError(`Could not save the fix: ${e.message}`)
+      }
+    }
+  }
+
+  async function handleDelete(entryId) {
+    setError("")
+    const removed = entries.find((e) => e.entryId === entryId)
+    setEntries((prev) => prev.filter((e) => e.entryId !== entryId))
+    if (apiConfigured) {
+      try {
+        await deleteEntry(eventId.trim(), entryId)
+      } catch (e) {
+        setError(`Could not remove the entry: ${e.message}`)
+        if (removed) setEntries((prev) => [...prev, removed])
       }
     }
   }
@@ -160,7 +175,7 @@ function App() {
             <h2><span className="num">2</span>Check the entries</h2>
             <span className="card-sub">Yellow rows were hard to read: tap “Check this”. Tap a name to plan a return gift.</span>
           </div>
-          <EntriesTable entries={entries} onSave={handleSave} onPerson={setPerson} />
+          <EntriesTable entries={entries} onSave={handleSave} onDelete={handleDelete} onPerson={setPerson} />
         </section>
       )}
 

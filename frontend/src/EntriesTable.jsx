@@ -3,10 +3,18 @@ import Icon from "./Icon"
 
 const money = (n) => (n != null ? Number(n).toLocaleString("en-IN") : "?")
 
-function EntriesTable({ entries, onSave, onPerson }) {
+function EntriesTable({ entries, onSave, onDelete, onPerson }) {
   const [editingId, setEditingId] = useState(null)
   const [draft, setDraft] = useState({ name_english: "", amount: "" })
   const [filter, setFilter] = useState("")
+
+  // Same name and same amount more than once: probably read twice.
+  const seen = {}
+  for (const e of entries) {
+    const k = `${(e.name_english || "").trim().toLowerCase()}|${e.amount}`
+    seen[k] = (seen[k] || 0) + 1
+  }
+  const isDuplicate = (e) => seen[`${(e.name_english || "").trim().toLowerCase()}|${e.amount}`] > 1
 
   const total = entries.reduce((sum, e) => sum + (Number(e.amount) || 0), 0)
   const f = filter.trim().toLowerCase()
@@ -92,6 +100,7 @@ function EntriesTable({ entries, onSave, onPerson }) {
                 <td className="orig" data-label="Written as">
                   {e.name_original || "?"}
                   {e.script && <span className={`badge ${e.script}`}>{e.script}</span>}
+                  {isDuplicate(e) && <span className="badge dup">Possible duplicate</span>}
                 </td>
                 <td data-label="Name">
                   {e.name_english ? (
@@ -114,6 +123,13 @@ function EntriesTable({ entries, onSave, onPerson }) {
                   {e.confidence !== "high" && e.confidence !== "verified" && (
                     <button className="small warn" onClick={() => startEdit(e)}><Icon name="alert" size={14} /> Check this</button>
                   )}
+                  <button
+                    className="small ghost remove"
+                    title="Remove this entry"
+                    onClick={() => window.confirm(`Remove ${e.name_english || "this entry"}?`) && onDelete(e.entryId)}
+                  >
+                    Remove
+                  </button>
                 </td>
               </tr>
             )

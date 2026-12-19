@@ -4,6 +4,7 @@ Routes
   POST /upload             {eventId, image (base64 JPEG)}  -> {entries: [...]}
   GET  /entries?eventId=..                                 -> {entries: [...]}
   PUT  /entries/{entryId}  {eventId, name_english, amount} -> {entry}
+  DELETE /entries/{entryId}?eventId=..                     -> {deleted}
   POST /ask                {eventId, question}             -> {answer, matches}
 
 Environment variables
@@ -13,6 +14,7 @@ Environment variables
   USE_FAKE    "1" to run without AWS (in-memory storage + sample AI reply)
 """
 import base64
+import hashlib
 import json
 import os
 import re
@@ -135,6 +137,12 @@ def update_entry(event_id, entry_id, fields):
         ConditionExpression="attribute_exists(entryId)", ReturnValues="ALL_NEW",
     )["Attributes"]
 
+def delete_entry(event_id, entry_id):
+    if USE_FAKE:
+        return _memory.pop((event_id, entry_id), None) is not None
+    _table.delete_item(Key={"eventId": event_id, "entryId": entry_id})
+    return True
+
 # ---------------------------------------------------------------- AI
 
 
@@ -235,7 +243,7 @@ def respond(status, body):
         "headers": {"Content-Type": "application/json",
                     "Access-Control-Allow-Origin": "*",
                     "Access-Control-Allow-Headers": "*",
-                    "Access-Control-Allow-Methods": "GET,POST,PUT,OPTIONS"},
+                    "Access-Control-Allow-Methods": "GET,POST,PUT,DELETE,OPTIONS"},
         "body": json.dumps(body, cls=_Enc, ensure_ascii=False),
     }
 
@@ -256,6 +264,12 @@ def handle_upload(body):
     if "," in image_b64[:100]:  # strip "data:image/jpeg;base64,"
         image_b64 = image_b64.split(",", 1)[1]
     image = base64.b64decode(image_b64)
+
+    # Same photo already added to this function? Don't read it twice.
+    page_hash = hashlib.sha256(image).hexdigest()
+    if any(e.get("pageHash") == page_hash for e in list_entries(event_id)):
+        return respond(409, {"error": "This page was already added to this function.", "duplicate": True})
+
     key = save_photo(event_id, image)
     try:
         raw_entries = read_page(image)
@@ -264,7 +278,7 @@ def handle_upload(body):
     now = datetime.now(timezone.utc).isoformat()
     items = []
     for i, raw in enumerate(raw_entries):
-        item = {"eventId": event_id, "entryId": str(uuid.uuid4()), "pageKey": key,
+        item = {"eventId": event_id, "entryId": str(uuid.uuid4()), "pageKey": key, "pageHash": page_hash,
                 "createdAt": f"{now}#{i:03d}", "amount": to_amount(raw.get("amount")),
                 "confidence": (raw.get("confidence") or "low").lower()}
         for f in FIELDS:
@@ -297,6 +311,15 @@ def handle_update(entry_id, body):
     return respond(200, {"entry": entry})
 
 
+def handle_delete(entry_id, params):
+    event_id = (params or {}).get("eventId")
+    if not event_id:
+        return respond(400, {"error": "eventId is required"})
+    if not delete_entry(event_id, entry_id):
+        return respond(404, {"error": "Entry not found"})
+    return respond(200, {"deleted": entry_id})
+
+
 def handle_ask(body):
     event_id, question = body.get("eventId"), (body.get("question") or "").strip()
     if not event_id or not question:
@@ -320,6 +343,8 @@ def lambda_handler(event, context):
             return handle_upload(body_of(event))
         if method == "GET" and path.endswith("/entries"):
             return handle_list(event.get("queryStringParameters"))
+        if method == "DELETE" and "/entries/" in path:
+            return handle_delete(path.rsplit("/", 1)[-1], event.get("queryStringParameters"))
         if method == "PUT" and "/entries/" in path:
             return handle_update(path.rsplit("/", 1)[-1], body_of(event))
         if method == "POST" and path.endswith("/ask"):

@@ -76,7 +76,7 @@ API Gateway → **HTTP API → Build**
 4. Left menu **CORS → Configure**:
    - Access-Control-Allow-Origin: `*`
    - Access-Control-Allow-Headers: `*`
-   - Access-Control-Allow-Methods: `GET, POST, PUT, OPTIONS`
+   - Access-Control-Allow-Methods: `GET, POST, PUT, DELETE, OPTIONS`
    - **Save**
 5. Copy the **Invoke URL** (e.g. `https://abc123.execute-api.us-east-1.amazonaws.com`).
 

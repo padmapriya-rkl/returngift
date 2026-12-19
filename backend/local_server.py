@@ -42,6 +42,9 @@ class Handler(BaseHTTPRequestHandler):
     def do_PUT(self):
         self._handle("PUT")
 
+    def do_DELETE(self):
+        self._handle("DELETE")
+
     def do_OPTIONS(self):
         self._handle("OPTIONS")
 
