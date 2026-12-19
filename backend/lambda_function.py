@@ -32,20 +32,28 @@ MODEL_ID = os.environ.get("MODEL_ID", "apac.amazon.nova-lite-v1:0")
 EXTRACT_PROMPT = """You are reading one page of an Indian family's wedding/function gift register
 (called moi in Tamil, shagun in Hindi). Each line records who gave a gift and how much.
 The photo may be rotated or slanted. Entries may be in Tamil, Hindi, Kannada or English, or mixed.
-Amounts may look like "Rs.501", "1000/-", "1,00,000/-" (Indian digit grouping).
+Amounts may look like "Rs.501", "1000/-", "1,00,000/-" (Indian digit grouping), or be written in words.
 
-Return ONLY a JSON array, no explanation. One object per entry:
-{"name_original": "name exactly as written, in its original script - do not translate",
+First read each line carefully, letter by letter, then return ONLY a JSON array, no explanation.
+One object per entry:
+{"name_original": "the whole line's name part exactly as written, in its original script",
  "script": "tamil|hindi|kannada|english|mixed",
- "name_english": "the name in English letters",
- "place": null, "relation": null,
- "gift_item": "item if written (gold chain, sofa set...) else null",
- "amount": number in rupees or null if unreadable,
- "notes": "e.g. '& family', crossed-out amount, else null",
+ "name_english": "ONLY the person's or family's name in English letters, e.g. 'Kumar' or 'Kumar Family'",
+ "place": "town if written (e.g. Madurai, Chennai) else null",
+ "relation": "relation word if written (mama/uncle, akka, aunty, mausi, friend...) else null",
+ "gift_item": "item if written (gold ring, silver lamp, saree, sofa set...) in English, else null",
+ "amount": number in rupees, or null if no amount is written or it is unreadable,
+ "notes": "e.g. crossed-out amount, else null",
  "confidence": "high|medium|low"}
 
 Rules:
-- If an amount is crossed out and a new one written, use the new amount and mention the old one in notes.
+- name_english must NOT contain the place, the relation word or the gift item. Put those in their own fields.
+  Keep "Family" / "& family" as part of the name (குடும்பம், परिवार = Family).
+- Transliterate Tamil and Hindi names into the usual Indian English spelling of that name.
+- Amounts written in words (English, Tamil or Hindi, e.g. "five thousand one", "ஐந்நூற்று ஒன்று",
+  "पाँच सौ एक") must be converted to the number (5001, 501, 501).
+- If an amount is crossed out and a new one written, use the new amount and put the old one in notes.
+- Read digits carefully: 1/7, 2/7, 4/6, 3/5 are often confused in handwriting. If unsure, use "low" or "medium".
 - Use "low" or "medium" confidence whenever any part is unclear.
 - Never invent entries or amounts. Ignore headings, page numbers and line numbers.
 - If the page has no entries, return []."""

@@ -91,7 +91,7 @@ def main():
                 used.add(best_i)
             name_ok = best >= 0.8
             try:
-                amount_ok = entry is not None and float(entry.get("amount") or -1) == float(row["amount"])
+                amount_ok = entry is not None and float(entry.get("amount") or 0) == float(row["amount"] or 0)
             except ValueError:
                 amount_ok = False
             script = (row.get("script") or "unknown").strip().lower()
