@@ -43,17 +43,18 @@ so entries live in S3; the backend switches to DynamoDB when a table name is set
 We wrote 50 test entries by hand on 4 pages (English, Tamil, Hindi and mixed), including repeated names, gift items and a crossed-out amount.
 | Script | Entries | Names correct | Amounts correct |
 |---|---|---|---|
-| English | 21 | 21/21 (100%) | 19/21 (90%) |
-| Hindi | 7 | 6/7 (86%) | 5/7 (71%) |
-| Mixed | 11 | 10/11 (91%) | 8/11 (73%) |
-| Tamil | 11 | 8/11 (73%) | 8/11 (73%) |
-| **All** | **50** | **45/50 (90%)** | **40/50 (80%)** |
+| English | 21 | 20/21 (95%) | 21/21 (100%) |
+| Hindi | 7 | 7/7 (100%) | 5/7 (71%) |
+| Mixed | 11 | 9/11 (82%) | 7/11 (64%) |
+| Tamil | 11 | 10/11 (91%) | 9/11 (82%) |
+| **All** | **50** | **46/50 (92%)** | **42/50 (84%)** |
 
 The messy page (crossed-out amount, amounts written in English and Tamil words, an entry with no
-amount) scored 10/10. Most errors come from one small, WhatsApp-compressed photo. Prompt
+amount) scored 10/10 on amounts. Photo quality matters most: a flatter retake of page 1 raised its
+correct amounts from 11/22 to 19/22. Prompt
 changes we measured: separating place and relation from the name raised Tamil name accuracy from
 36% to 91%; telling the model that ₹ and "/-" are not digits fixed several amounts. Honest gap:
-only 3 of 12 wrong entries were flagged for review, so uncertainty flagging is the next thing to
+only 2 of 10 wrong entries were flagged for review, so uncertainty flagging is the next thing to
 improve.
 
 ## What's next

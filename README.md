@@ -41,16 +41,16 @@ amount, amounts written in words, an entry with no amount and repeated names). M
 
 | Script | Entries | Names correct | Amounts correct |
 |---|---|---|---|
-| English | 21 | 21/21 (100%) | 19/21 (90%) |
-| Hindi | 7 | 6/7 (86%) | 5/7 (71%) |
-| Mixed | 11 | 10/11 (91%) | 8/11 (73%) |
-| Tamil | 11 | 8/11 (73%) | 8/11 (73%) |
-| **All** | **50** | **45/50 (90%)** | **40/50 (80%)** |
+| English | 21 | 20/21 (95%) | 21/21 (100%) |
+| Hindi | 7 | 7/7 (100%) | 5/7 (71%) |
+| Mixed | 11 | 9/11 (82%) | 7/11 (64%) |
+| Tamil | 11 | 10/11 (91%) | 9/11 (82%) |
+| **All** | **50** | **46/50 (92%)** | **42/50 (84%)** |
 
-Most amount errors come from one small, WhatsApp-compressed photo (page 1, 22 lines), where the
-₹ sign and "/-" can look like digits. Results vary a little between runs (Tamil names scored
-73-91% across runs). Only 3 of the 12 wrong entries were flagged yellow, so better uncertainty
-flagging is our main next step. Every entry can be checked and fixed in the app.
+Photo quality matters most: on page 1 (22 lines), a skewed, compressed photo gave 11/22 correct
+amounts; a flatter retake of the same page gave 19/22. Results vary a little between runs.
+Only 2 of the 10 wrong entries were flagged yellow, so better uncertainty flagging is our main
+next step. Every entry can be checked and fixed in the app.
 
 ## The hard part
 
