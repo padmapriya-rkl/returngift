@@ -74,7 +74,8 @@ def main():
         try:
             got = upload(args.api, event_id, path)
         except Exception as exc:
-            print(f"  FAILED: {exc}")
+            detail = exc.read().decode("utf-8", "replace")[:300] if hasattr(exc, "read") else ""
+            print(f"  FAILED: {exc} {detail}")
             continue
         used = set()
         for row in rows:
