@@ -175,11 +175,19 @@ def read_page(image_bytes):
 def answer_question(entries, question):
     if USE_FAKE:
         q = question.lower()
-        hits = [e for e in entries if any(w in q for w in (e.get("name_english") or "").lower().split() if len(w) > 2)]
+
+        def matches(e):
+            words = (e.get("name_english") or "").lower().split() + (e.get("gift_item") or "").lower().split()
+            return any(w in q for w in words if len(w) > 2)
+
+        hits = [e for e in entries if matches(e)]
         if not hits:
             return {"answer": "No matching entry found.", "matches": []}
-        return {"answer": ". ".join(f"{e['name_english']} gave Rs. {indian(e.get('amount'))}" for e in hits) + ".",
-                "matches": [e["entryId"] for e in hits]}
+
+        def line(e):
+            gift = f" a {e['gift_item']} worth" if e.get("gift_item") else ""
+            return f"{e['name_english']} gave{gift} Rs. {indian(e.get('amount'))}"
+        return {"answer": ". ".join(line(e) for e in hits) + ".", "matches": [e["entryId"] for e in hits]}
     keep = ["entryId", "name_original", "name_english", "place", "relation", "gift_item", "amount", "notes"]
     compact = [{k: e.get(k) for k in keep} for e in entries]
     prompt = ASK_PROMPT.format(entries=json.dumps(compact, default=str, ensure_ascii=False), question=question)
