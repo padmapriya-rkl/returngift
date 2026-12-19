@@ -17,7 +17,7 @@ ReturnGift turns a phone photo of a register page into a searchable list.
 - **Read:** Amazon Bedrock reads each handwritten entry (name in its original script, name in
   English, gift item, amount in Indian format like 1,00,000/-) and marks entries it is unsure about.
 - **Check:** uncertain entries are highlighted so a family member can fix them in one tap.
-  The app never silently invents an amount.
+  Every row shows the name as written next to what was read, so any mistake is easy to spot and fix.
 - **Ask:** "What did Muthu uncle give?" finds முத்துசாமி, Muthusamy and "Muthu uncle" as the same
   person, across scripts.
 - **Give back:** tap a name to see what they gave and a suggested return amount (ending in 1, as
@@ -25,10 +25,11 @@ ReturnGift turns a phone photo of a register page into a searchable list.
 
 ## How it is built on AWS
 
-React frontend (Amplify) → API Gateway → one Python Lambda → photo stored in **S3** →
-**Amazon Bedrock** (`[model used]`) reads the page through the Converse API → entries saved in
-**DynamoDB**. Questions go through the same Lambda: it loads the family's entries from DynamoDB
-and Bedrock answers using only those entries.
+React frontend → **API Gateway** → one Python **Lambda** → photo stored in **S3** →
+**Amazon Bedrock** (Claude Sonnet 4.5, Converse API) reads the page → entries saved as JSON in
+**S3**. Questions go through the same Lambda: it loads the family's entries and Bedrock answers
+using only those entries. We deployed in a Builder Center sandbox that does not allow DynamoDB,
+so entries live in S3; the backend switches to DynamoDB when a table name is set.
 
 ## The hard part
 
@@ -39,9 +40,21 @@ and Bedrock answers using only those entries.
 
 ## Results
 
-We wrote ~50 test entries by hand across 7 language mixes (English, Tamil, Hindi and their
-combinations), including repeated names, gift items and a crossed-out amount.
-`[paste the accuracy table from backend/evaluate.py]`
+We wrote 50 test entries by hand on 4 pages (English, Tamil, Hindi and mixed), including repeated names, gift items and a crossed-out amount.
+| Script | Entries | Names correct | Amounts correct |
+|---|---|---|---|
+| English | 21 | 20/21 (95%) | 18/21 (86%) |
+| Hindi | 7 | 5/7 (71%) | 3/7 (43%) |
+| Mixed | 11 | 8/11 (73%) | 6/11 (55%) |
+| Tamil | 11 | 10/11 (91%) | 8/11 (73%) |
+| **All** | **50** | **43/50 (86%)** | **35/50 (70%)** |
+
+On clear photos, 89% of amounts were correct (25/28), including a crossed-out amount and amounts
+written in English and Tamil words. Most errors came from one small, compressed photo. Prompt
+changes we measured: separating place and relation from the name raised Tamil name accuracy from
+36% to 91%; telling the model that ₹ and "/-" are not digits fixed several amounts. Honest gap:
+only 3 of 16 wrong entries were flagged for review, so uncertainty flagging is the next thing to
+improve.
 
 ## What's next
 

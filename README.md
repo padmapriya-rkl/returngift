@@ -35,7 +35,22 @@ _Add after the AWS deployment: home page, entries table, Ask answer, Return plan
 
 ## Accuracy
 
-_Run `backend/evaluate.py` on the test pages and paste the table here._
+50 handwritten test entries on 4 pages (English, Hindi, Tamil and mixed; includes a crossed-out
+amount, amounts written in words, an entry with no amount and repeated names). Measured with
+`backend/evaluate.py` against `docs/answer_key.csv`, Claude Sonnet 4.5 on Bedrock:
+
+| Script | Entries | Names correct | Amounts correct |
+|---|---|---|---|
+| English | 21 | 20/21 (95%) | 18/21 (86%) |
+| Hindi | 7 | 5/7 (71%) | 3/7 (43%) |
+| Mixed | 11 | 8/11 (73%) | 6/11 (55%) |
+| Tamil | 11 | 10/11 (91%) | 8/11 (73%) |
+| **All** | **50** | **43/50 (86%)** | **35/50 (70%)** |
+
+On the three clear photos (pages 2-4), 25 of 28 amounts were correct (89%). Most errors came from
+one small, compressed photo (page 1, 22 lines), where the ₹ sign and "/-" were read as digits.
+Only 3 of the 16 wrong entries were flagged yellow, so better uncertainty flagging is our main
+next step. Every entry can be checked and fixed in the app.
 
 ## The hard part
 
@@ -46,19 +61,22 @@ _Run `backend/evaluate.py` on the test pages and paste the table here._
 
 | Part | Service |
 |---|---|
-| Web app hosting | AWS Amplify |
-| API | Amazon API Gateway |
-| Backend logic | AWS Lambda (Python) |
-| Page photos | Amazon S3 |
-| Reading handwriting and answering questions | Amazon Bedrock |
-| Gift entries | Amazon DynamoDB |
+| API | Amazon API Gateway (HTTP API) |
+| Backend logic | AWS Lambda (Python 3.12, one function) |
+| Reading handwriting and answering questions | Amazon Bedrock, Claude Sonnet 4.5 (Converse API) |
+| Page photos and gift entries | Amazon S3 (photos + one JSON file per function) |
+| Frontend | React + Vite (static, Amplify-ready) |
+
+Deployed in an AWS Builder Center workshop sandbox (us-west-2), which allows Lambda, API Gateway,
+S3 and Bedrock but not DynamoDB, so entries are stored as JSON in S3. The backend also supports
+DynamoDB: set `TABLE_NAME` and it uses a table instead.
 
 ![ReturnGift architecture](docs/architecture.png)
 
 ## Privacy
 
-Gift amounts are private family data. Page photos are kept in a private S3 bucket and entries in
-DynamoDB, separated by function name. Next step: sign-in with Amazon Cognito so only your family
+Gift amounts are private family data. Page photos and entries are kept in a private S3 bucket,
+separated by function name. Next step: sign-in with Amazon Cognito so only your family
 can see your register.
 
 ## What's next
