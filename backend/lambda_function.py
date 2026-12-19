@@ -23,7 +23,9 @@ from datetime import datetime, timezone
 from decimal import Decimal
 
 USE_FAKE = os.environ.get("USE_FAKE") == "1"
-TABLE_NAME = os.environ.get("TABLE_NAME", "ReturnGiftEntries")
+# Leave TABLE_NAME empty to keep entries as a JSON file in S3 instead of DynamoDB.
+TABLE_NAME = os.environ.get("TABLE_NAME", "")
+PREFIX = os.environ.get("S3_PREFIX", "returngift/")
 BUCKET_NAME = os.environ.get("BUCKET_NAME", "")
 MODEL_ID = os.environ.get("MODEL_ID", "apac.amazon.nova-lite-v1:0")
 
@@ -85,11 +87,31 @@ if not USE_FAKE:
     from boto3.dynamodb.conditions import Key
     _s3 = boto3.client("s3")
     _bedrock = boto3.client("bedrock-runtime")
-    _table = boto3.resource("dynamodb").Table(TABLE_NAME)
+    _table = boto3.resource("dynamodb").Table(TABLE_NAME) if TABLE_NAME else None
+
+
+def _s3_key(event_id):
+    return f"{PREFIX}{event_id}/entries.json"
+
+
+def _s3_load(event_id):
+    try:
+        obj = _s3.get_object(Bucket=BUCKET_NAME, Key=_s3_key(event_id))
+    except Exception as exc:  # a new function has no file yet
+        code = getattr(exc, "response", {}).get("Error", {}).get("Code", "")
+        if code in ("NoSuchKey", "404", "AccessDenied"):
+            return []
+        raise
+    return json.loads(obj["Body"].read(), parse_float=Decimal)
+
+
+def _s3_save(event_id, items):
+    _s3.put_object(Bucket=BUCKET_NAME, Key=_s3_key(event_id), ContentType="application/json",
+                   Body=json.dumps(items, cls=_Enc, ensure_ascii=False).encode("utf-8"))
 
 
 def save_photo(event_id, image_bytes):
-    key = f"{event_id}/{uuid.uuid4()}.jpg"
+    key = f"{PREFIX}{event_id}/pages/{uuid.uuid4()}.jpg"
     if not USE_FAKE and BUCKET_NAME:
         _s3.put_object(Bucket=BUCKET_NAME, Key=key, Body=image_bytes, ContentType="image/jpeg")
     return key
@@ -100,6 +122,13 @@ def put_entries(items):
         for it in items:
             _memory[(it["eventId"], it["entryId"])] = dict(it)
         return
+    if _table is None:
+        by_event = {}
+        for it in items:
+            by_event.setdefault(it["eventId"], []).append(it)
+        for ev, new in by_event.items():
+            _s3_save(ev, _s3_load(ev) + new)
+        return
     with _table.batch_writer() as batch:
         for it in items:
             batch.put_item(Item=it)
@@ -108,6 +137,8 @@ def put_entries(items):
 def list_entries(event_id):
     if USE_FAKE:
         items = [v for (ev, _), v in _memory.items() if ev == event_id]
+    elif _table is None:
+        items = _s3_load(event_id)
     else:
         items, kwargs = [], {"KeyConditionExpression": Key("eventId").eq(event_id)}
         while True:
@@ -126,6 +157,14 @@ def update_entry(event_id, entry_id, fields):
             return None
         item.update(fields)
         return item
+    if _table is None:
+        items = _s3_load(event_id)
+        for it in items:
+            if it.get("entryId") == entry_id:
+                it.update(fields)
+                _s3_save(event_id, items)
+                return it
+        return None
     names, values, sets = {}, {}, []
     for i, (k, v) in enumerate(fields.items()):
         names[f"#f{i}"], values[f":v{i}"] = k, v
@@ -140,6 +179,11 @@ def update_entry(event_id, entry_id, fields):
 def delete_entry(event_id, entry_id):
     if USE_FAKE:
         return _memory.pop((event_id, entry_id), None) is not None
+    if _table is None:
+        items = _s3_load(event_id)
+        kept = [it for it in items if it.get("entryId") != entry_id]
+        _s3_save(event_id, kept)
+        return len(kept) < len(items)
     _table.delete_item(Key={"eventId": event_id, "entryId": entry_id})
     return True
 
