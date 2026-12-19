@@ -3,6 +3,8 @@ import UploadSection from "./UploadSection"
 import EntriesTable from "./EntriesTable"
 import AskSection from "./AskSection"
 import ReturnPlanner from "./ReturnPlanner"
+import { THEMES, themeById } from "./themes"
+import Icon from "./Icon"
 import { mockEntries } from "./mockData"
 import { apiConfigured, askQuestion, listEntries, updateEntry, uploadPage } from "./api"
 import "./App.css"
@@ -14,6 +16,22 @@ function App() {
   const [asking, setAsking] = useState(false)
   const [error, setError] = useState("")
   const [person, setPerson] = useState(null)
+  const [themeId, setThemeId] = useState("wedding")
+  const theme = themeById(themeId)
+
+  // Apply the function's colours to the whole page.
+  useEffect(() => {
+    document.documentElement.dataset.theme = themeId
+  }, [themeId])
+
+  function pickTheme(id) {
+    const old = themeById(themeId)
+    setThemeId(id)
+    // Swap the example function name if the user hasn't typed their own.
+    if (!eventId.trim() || eventId === old.example || eventId === "demo-wedding-2026") {
+      setEventId(themeById(id).example)
+    }
+  }
 
   // Load saved entries for this function from the backend.
   useEffect(() => {
@@ -92,9 +110,24 @@ function App() {
     <div className="app">
       <header className="hero">
         <div className="garland" aria-hidden="true" />
-        <span className="hero-badge">Wedding season · Moi · Shagun</span>
-        <h1>ReturnGift 🎁</h1>
-        <p>Turn your family's handwritten gift register into a list you can search, and know what to give back.</p>
+        <span className="hero-badge">{theme.badge}</span>
+        <div className="hero-mark" key={theme.id}><Icon name={theme.icon} size={34} strokeWidth={1.4} /></div>
+        <h1>ReturnGift</h1>
+        <p>Turn your family's handwritten {theme.label.toLowerCase()} gift register into a list you can search, and know what to give back.</p>
+        <div className="theme-picker" role="radiogroup" aria-label="Which function?">
+          <span className="theme-q">Which function?</span>
+          {THEMES.map((t) => (
+            <button
+              key={t.id}
+              role="radio"
+              aria-checked={t.id === themeId}
+              className={`theme-chip ${t.id === themeId ? "active" : ""}`}
+              onClick={() => pickTheme(t.id)}
+            >
+              <Icon name={t.icon} size={16} /> {t.label}
+            </button>
+          ))}
+        </div>
         <div className="steps">
           <span className="step-pill"><b>1</b>Photo of a page</span>
           <span className="step-pill"><b>2</b>AI reads the handwriting</span>
@@ -103,7 +136,7 @@ function App() {
       </header>
 
       {!apiConfigured && <div className="banner demo">Demo mode: no backend connected, showing sample data.</div>}
-      {error && <div className="banner error">⚠ {error}</div>}
+      {error && <div className="banner error"><Icon name="alert" size={16} /> {error}</div>}
 
       <UploadSection
         eventId={eventId}
@@ -137,7 +170,7 @@ function App() {
         </section>
       )}
 
-      {entries.length > 0 && <AskSection onAsk={handleAsk} loading={asking} entries={entries} />}
+      {entries.length > 0 && <AskSection onAsk={handleAsk} loading={asking} entries={entries} occasion={theme.occasion} />}
 
       <ReturnPlanner person={person} entries={entries} onClose={() => setPerson(null)} />
 

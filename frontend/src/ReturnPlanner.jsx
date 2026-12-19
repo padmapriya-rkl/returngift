@@ -35,7 +35,7 @@ function ReturnPlanner({ person, entries, onClose }) {
         <div className="planner-gave">
           <span className="label">They gave</span>
           <span className="big">₹{money(total)}</span>
-          {gifts.length > 0 && <span className="meta">🎁 {gifts.join(", ")}</span>}
+          {gifts.length > 0 && <span className="meta">Gift: {gifts.join(", ")}</span>}
         </div>
 
         {total > 0 && (

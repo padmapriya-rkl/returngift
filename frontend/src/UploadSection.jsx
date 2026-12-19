@@ -1,4 +1,5 @@
 import { useState } from "react"
+import Icon from "./Icon"
 
 function UploadSection({ eventId, setEventId, onUpload, loading }) {
   const [file, setFile] = useState(null)
@@ -47,7 +48,7 @@ function UploadSection({ eventId, setEventId, onUpload, loading }) {
       {!preview && (
         <label className="dropzone">
           <input type="file" accept="image/*" capture="environment" onChange={handleFile} />
-          <span className="icon">📷</span>
+          <span className="drop-icon"><Icon name="camera" size={30} strokeWidth={1.5} /></span>
           <strong>Take a photo of the register page</strong>
           <small>or tap to choose one from your gallery</small>
         </label>
@@ -56,7 +57,7 @@ function UploadSection({ eventId, setEventId, onUpload, loading }) {
         <p className="sample-line">
           No register handy?{" "}
           <button className="link" disabled={!eventId.trim() || loading} onClick={trySample}>
-            Try a sample page →
+            Try a sample page
           </button>
         </p>
       )}
@@ -67,7 +68,7 @@ function UploadSection({ eventId, setEventId, onUpload, loading }) {
         </div>
       )}
 
-      <p className="tip">💡 Hold the phone straight above the page, in good light.</p>
+      <p className="tip"><Icon name="bulb" size={15} /> Hold the phone straight above the page, in good light.</p>
 
       <div style={{ display: "flex", gap: 8 }}>
         <button className="wide" disabled={!file || !eventId.trim() || loading} onClick={handleRead}>

@@ -1,6 +1,7 @@
 import { useState } from "react"
+import Icon from "./Icon"
 
-function AskSection({ onAsk, loading, entries }) {
+function AskSection({ onAsk, loading, entries, occasion = "wedding" }) {
   const [question, setQuestion] = useState("")
   const [answer, setAnswer] = useState("")
   const [error, setError] = useState("")
@@ -9,7 +10,7 @@ function AskSection({ onAsk, loading, entries }) {
   const names = [...new Set(entries.map((e) => e.name_english).filter(Boolean))]
   const suggestions = []
   if (names[0]) suggestions.push(`What did ${names[0]} give?`)
-  if (names[1]) suggestions.push(`We're going to ${names[1]}'s wedding. What should we give?`)
+  if (names[1]) suggestions.push(`We're going to ${names[1]}'s ${occasion}. What should we give?`)
   suggestions.push("Who gave gold or silver?")
 
   async function ask(q) {
@@ -56,7 +57,7 @@ function AskSection({ onAsk, loading, entries }) {
 
       {answer && (
         <div className="answer">
-          <span className="icon">🎁</span>
+          <span className="answer-icon"><Icon name="sparkle" size={20} /></span>
           <span>{answer}</span>
         </div>
       )}

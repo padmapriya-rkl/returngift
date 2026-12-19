@@ -1,4 +1,5 @@
 import { useState } from "react"
+import Icon from "./Icon"
 
 const money = (n) => (n != null ? Number(n).toLocaleString("en-IN") : "?")
 
@@ -39,11 +40,12 @@ function EntriesTable({ entries, onSave, onPerson }) {
   return (
     <>
       <div className="table-tools">
+        <span className="search-icon"><Icon name="search" size={16} /></span>
         <input
           type="search"
           value={filter}
           onChange={(ev) => setFilter(ev.target.value)}
-          placeholder="🔍 Filter by name, gift or place…"
+          placeholder="Filter by name, gift or place…"
         />
       </div>
 
@@ -99,7 +101,7 @@ function EntriesTable({ entries, onSave, onPerson }) {
                   ) : "?"}
                   {(e.notes || e.gift_item || e.place || e.relation) && (
                     <span className="meta">
-                      {[e.gift_item && `🎁 ${e.gift_item}`, e.relation, e.place, e.notes]
+                      {[e.gift_item && `Gift: ${e.gift_item}`, e.relation, e.place, e.notes]
                         .filter(Boolean)
                         .join(" · ")}
                     </span>
@@ -107,10 +109,10 @@ function EntriesTable({ entries, onSave, onPerson }) {
                 </td>
                 <td className="amount" data-label="Amount (₹)">{money(e.amount)}</td>
                 <td className="actions">
-                  {e.confidence === "high" && <span className="status-ok">✓ Read</span>}
-                  {e.confidence === "verified" && <span className="status-fixed">✔ Fixed</span>}
+                  {e.confidence === "high" && <span className="status-ok"><Icon name="check" size={14} /> Read</span>}
+                  {e.confidence === "verified" && <span className="status-fixed"><Icon name="check" size={14} strokeWidth={2.4} /> Fixed</span>}
                   {e.confidence !== "high" && e.confidence !== "verified" && (
-                    <button className="small warn" onClick={() => startEdit(e)}>⚠ Check this</button>
+                    <button className="small warn" onClick={() => startEdit(e)}><Icon name="alert" size={14} /> Check this</button>
                   )}
                 </td>
               </tr>

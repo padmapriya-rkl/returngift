@@ -30,3 +30,23 @@ body {
 }
 
 h1, h2, h3 { font-family: var(--display); font-weight: 600; margin: 0; }
+
+/* ---------- function themes ---------- */
+:root { --garland2: #e07a2e; --hero-glow: #f6e3c0; }
+html[data-theme="haldi"] {
+  --bg: #fffaeb; --maroon: #a14b05; --maroon-dark: #7c3a04; --gold: #e3a008;
+  --gold-soft: #fff1c2; --line: #f1e2b8; --garland2: #f97316; --hero-glow: #ffe48a;
+}
+html[data-theme="naming"] {
+  --bg: #fdf7fa; --maroon: #a3245e; --maroon-dark: #831d4c; --gold: #d98bb0;
+  --gold-soft: #fbe7f1; --line: #f1dbe6; --garland2: #9d8bd8; --hero-glow: #f7d4e6;
+}
+html[data-theme="housewarming"] {
+  --bg: #f6faf2; --maroon: #2f6b2a; --maroon-dark: #245321; --gold: #c4892a;
+  --gold-soft: #eef6df; --line: #dde9cf; --garland2: #6aa84f; --hero-glow: #d8ecc2;
+}
+html[data-theme="birthday"] {
+  --bg: #f7f8fd; --maroon: #3b47a8; --maroon-dark: #2f3a8c; --gold: #e0a030;
+  --gold-soft: #e9ecfb; --line: #dfe3f5; --garland2: #e0679a; --hero-glow: #dbe0fb;
+}
+body, .card, .stat, button, input { transition: background-color 0.3s, border-color 0.3s, color 0.3s; }
