@@ -138,7 +138,7 @@ function EntriesTable({ entries, onSave, onDelete, onPerson }) {
         <tfoot>
           <tr>
             <td colSpan="3">{f ? `Showing ${shown.length} of ${entries.length}` : "Total received"}</td>
-            <td colSpan="2" className="money">₹{money(total)}</td>
+            <td colSpan="2" className="money">₹{money(f ? shown.reduce((sum, e) => sum + (Number(e.amount) || 0), 0) : total)}</td>
           </tr>
         </tfoot>
       </table>
