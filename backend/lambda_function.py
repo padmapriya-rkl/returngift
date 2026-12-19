@@ -80,6 +80,7 @@ Rules:
 - If the user is going to someone's function and asks what to give, tell them what that
   person gave before and that families usually return the same amount or a little more.
 - Format amounts in Indian style (Rs. 1,00,000). Keep the answer short and friendly.
+- Plain text only: no markdown, no ** or #. For a list, put each item on its own line.
 
 Return ONLY JSON: {{"answer": "...", "matches": ["entryId", ...]}}"""
 

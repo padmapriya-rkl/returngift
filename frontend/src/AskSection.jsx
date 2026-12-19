@@ -1,6 +1,14 @@
 import { useState } from "react"
 import Icon from "./Icon"
 
+// The AI sometimes adds markdown (**bold**, "1. ... 2. ..."): show it as clean lines instead.
+function tidy(text) {
+  return text
+    .replace(/\*\*|__/g, "")
+    .replace(/\s+(\d+)\.\s+(?=\S)/g, "\n$1. ")
+    .trim()
+}
+
 function AskSection({ onAsk, loading, entries, occasion = "wedding" }) {
   const [question, setQuestion] = useState("")
   const [answer, setAnswer] = useState("")
@@ -58,7 +66,7 @@ function AskSection({ onAsk, loading, entries, occasion = "wedding" }) {
       {answer && (
         <div className="answer">
           <span className="answer-icon"><Icon name="sparkle" size={20} /></span>
-          <span>{answer}</span>
+          <span className="answer-text">{tidy(answer)}</span>
         </div>
       )}
     </section>
