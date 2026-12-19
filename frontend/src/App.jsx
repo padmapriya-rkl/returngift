@@ -6,6 +6,7 @@ import ReturnPlanner from "./ReturnPlanner"
 import { THEMES } from "./themes"
 import Icon from "./Icon"
 import Decoration from "./Decoration"
+import Celebration, { Confetti } from "./Celebration"
 import { mockEntries } from "./mockData"
 import { apiConfigured, askQuestion, listEntries, updateEntry, uploadPage } from "./api"
 import "./App.css"
@@ -17,6 +18,7 @@ function App() {
   const [asking, setAsking] = useState(false)
   const [error, setError] = useState("")
   const [person, setPerson] = useState(null)
+  const [burst, setBurst] = useState(0)
   const [themeIndex, setThemeIndex] = useState(0)
   const theme = THEMES[themeIndex]
   const themeId = theme.id
@@ -52,11 +54,13 @@ function App() {
       if (apiConfigured) {
         const newEntries = await uploadPage(eventId.trim(), file)
         setEntries((prev) => [...prev, ...newEntries])
+        setBurst((b) => b + 1)
       } else {
         // No backend configured: use sample data so the UI still works.
         await new Promise((r) => setTimeout(r, 1500))
         const stamp = Date.now()
         setEntries((prev) => [...prev, ...mockEntries.map((e) => ({ ...e, entryId: `${e.entryId}-${stamp}` }))])
+        setBurst((b) => b + 1)
       }
     } catch (e) {
       setError(e.message)
@@ -109,6 +113,8 @@ function App() {
 
   return (
     <>
+    <Celebration theme={themeId} key={`c-${themeId}`} />
+    {burst > 0 && <Confetti key={burst} />}
     <Decoration theme={themeId} key={themeId} />
     <div className="app">
       <header className="hero">
