@@ -1,3 +1,6 @@
+> This is our original plan from the start of the hackathon, kept for history. The final build differs:
+> entries are stored in S3 (the sandbox had no DynamoDB) and the model is Claude Sonnet 4.5. See the README.
+
 # ReturnGift: team plan
 
 Deadline: **Sunday 20 Dec, midnight IST**. Aim to submit by **6 PM Sunday**.

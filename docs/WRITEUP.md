@@ -1,6 +1,5 @@
 # ReturnGift: submission writeup (draft)
 
-> Fill in the two `[…]` placeholders after testing on AWS, then paste into the submission form.
 
 ## The problem
 

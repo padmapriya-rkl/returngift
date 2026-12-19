@@ -8,9 +8,9 @@ Routes
   POST /ask                {eventId, question}             -> {answer, matches}
 
 Environment variables
-  TABLE_NAME  DynamoDB table (partition key eventId, sort key entryId)
-  BUCKET_NAME S3 bucket for page photos
-  MODEL_ID    Bedrock model ID, e.g. apac.amazon.nova-lite-v1:0
+  BUCKET_NAME S3 bucket for page photos and entries (entries are one JSON file per function)
+  MODEL_ID    Bedrock model ID, e.g. us.anthropic.claude-sonnet-4-5-20250929-v1:0
+  TABLE_NAME  optional: a DynamoDB table (partition key eventId, sort key entryId) to use instead of S3
   USE_FAKE    "1" to run without AWS (in-memory storage + sample AI reply)
 """
 import base64
@@ -27,7 +27,7 @@ USE_FAKE = os.environ.get("USE_FAKE") == "1"
 TABLE_NAME = os.environ.get("TABLE_NAME", "")
 PREFIX = os.environ.get("S3_PREFIX", "returngift/")
 BUCKET_NAME = os.environ.get("BUCKET_NAME", "")
-MODEL_ID = os.environ.get("MODEL_ID", "apac.amazon.nova-lite-v1:0")
+MODEL_ID = os.environ.get("MODEL_ID", "us.anthropic.claude-sonnet-4-5-20250929-v1:0")
 
 EXTRACT_PROMPT = """You are reading one page of an Indian family's wedding/function gift register
 (called moi in Tamil, shagun in Hindi). Each line records who gave a gift and how much.
