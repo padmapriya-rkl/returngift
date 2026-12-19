@@ -48,7 +48,10 @@ One object per entry:
 
 Rules:
 - name_english must NOT contain the place, the relation word or the gift item. Put those in their own fields.
-  Keep "Family" / "& family" as part of the name (குடும்பம், परिवार = Family).
+  Keep "Family" / "& family" as part of the name, in English: "குடும்பம்", "और परिवार", "parivar"
+  all become "Family" (e.g. "Kumar Family", never "Kumar aur Parivar").
+- Write gift_item, relation and place in plain English (e.g. "silver plate", "aunt", "friend"),
+  not transliterated Hindi or Tamil.
 - Transliterate Tamil and Hindi names into the usual Indian English spelling of that name.
 - Amounts written in words (English, Tamil or Hindi, e.g. "five thousand one", "ஐந்நூற்று ஒன்று",
   "पाँच सौ एक") must be converted to the number (5001, 501, 501).
