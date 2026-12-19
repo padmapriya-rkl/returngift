@@ -2,7 +2,7 @@ import { useState } from "react"
 
 const money = (n) => (n != null ? Number(n).toLocaleString("en-IN") : "?")
 
-function EntriesTable({ entries, onSave }) {
+function EntriesTable({ entries, onSave, onPerson }) {
   const [editingId, setEditingId] = useState(null)
   const [draft, setDraft] = useState({ name_english: "", amount: "" })
   const [filter, setFilter] = useState("")
@@ -92,7 +92,11 @@ function EntriesTable({ entries, onSave }) {
                   {e.script && <span className={`badge ${e.script}`}>{e.script}</span>}
                 </td>
                 <td data-label="Name">
-                  {e.name_english || "?"}
+                  {e.name_english ? (
+                    <button className="link" onClick={() => onPerson(e.name_english)} title="Plan a return gift">
+                      {e.name_english}
+                    </button>
+                  ) : "?"}
                   {(e.notes || e.gift_item || e.place || e.relation) && (
                     <span className="meta">
                       {[e.gift_item && `🎁 ${e.gift_item}`, e.relation, e.place, e.notes]

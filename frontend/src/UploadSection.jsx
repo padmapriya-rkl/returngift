@@ -11,6 +11,16 @@ function UploadSection({ eventId, setEventId, onUpload, loading }) {
     setPreview(URL.createObjectURL(f))
   }
 
+  async function trySample() {
+    const blob = await (await fetch("/sample-page.jpg")).blob()
+    const f = new File([blob], "sample-page.jpg", { type: "image/jpeg" })
+    setFile(f)
+    setPreview(URL.createObjectURL(f))
+    await onUpload(f)
+    setFile(null)
+    setPreview(null)
+  }
+
   async function handleRead() {
     await onUpload(file)
     setFile(null)
@@ -41,6 +51,14 @@ function UploadSection({ eventId, setEventId, onUpload, loading }) {
           <strong>Take a photo of the register page</strong>
           <small>or tap to choose one from your gallery</small>
         </label>
+      )}
+      {!preview && (
+        <p className="sample-line">
+          No register handy?{" "}
+          <button className="link" disabled={!eventId.trim() || loading} onClick={trySample}>
+            Try a sample page →
+          </button>
+        </p>
       )}
 
       {preview && (

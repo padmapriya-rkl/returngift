@@ -2,6 +2,7 @@ import { useEffect, useState } from "react"
 import UploadSection from "./UploadSection"
 import EntriesTable from "./EntriesTable"
 import AskSection from "./AskSection"
+import ReturnPlanner from "./ReturnPlanner"
 import { mockEntries } from "./mockData"
 import { apiConfigured, askQuestion, listEntries, updateEntry, uploadPage } from "./api"
 import "./App.css"
@@ -12,6 +13,7 @@ function App() {
   const [loading, setLoading] = useState(false)
   const [asking, setAsking] = useState(false)
   const [error, setError] = useState("")
+  const [person, setPerson] = useState(null)
 
   // Load saved entries for this function from the backend.
   useEffect(() => {
@@ -89,6 +91,7 @@ function App() {
   return (
     <div className="app">
       <header className="hero">
+        <div className="garland" aria-hidden="true" />
         <span className="hero-badge">Wedding season · Moi · Shagun</span>
         <h1>ReturnGift 🎁</h1>
         <p>Turn your family's handwritten gift register into a list you can search, and know what to give back.</p>
@@ -109,6 +112,13 @@ function App() {
         loading={loading}
       />
 
+      {loading && (
+        <section className="card skeleton-card" aria-label="Reading the page">
+          <p className="skeleton-title">Reading the handwriting… this takes about 10 seconds</p>
+          {[0, 1, 2, 3].map((i) => <div key={i} className="skeleton-row" />)}
+        </section>
+      )}
+
       {entries.length > 0 && (
         <div className="stats">
           <div className="stat"><div className="label">Entries</div><div className="value">{entries.length}</div></div>
@@ -121,13 +131,15 @@ function App() {
         <section className="card">
           <div className="card-head">
             <h2><span className="num">2</span>Check the entries</h2>
-            <span className="card-sub">Yellow rows were hard to read. Tap “Check this” to fix them.</span>
+            <span className="card-sub">Yellow rows were hard to read: tap “Check this”. Tap a name to plan a return gift.</span>
           </div>
-          <EntriesTable entries={entries} onSave={handleSave} />
+          <EntriesTable entries={entries} onSave={handleSave} onPerson={setPerson} />
         </section>
       )}
 
       {entries.length > 0 && <AskSection onAsk={handleAsk} loading={asking} entries={entries} />}
+
+      <ReturnPlanner person={person} entries={entries} onClose={() => setPerson(null)} />
 
       <p className="footer">Built on AWS · Amazon Bedrock · Lambda · DynamoDB · S3 · Amplify</p>
     </div>
