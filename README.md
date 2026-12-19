@@ -31,7 +31,16 @@ or English), turns them into a searchable list, and answers questions like:
 
 ## Screenshots
 
-_Add after the AWS deployment: home page, entries table, Ask answer, Return planner._
+Live on AWS, reading a handwritten Tamil page:
+
+| Home (theme changes by itself) | Entries read from the photo |
+|---|---|
+| ![Home](docs/screenshots/home.jpg) | ![Entries](docs/screenshots/entries.jpg) |
+| **Return planner** | **Ask across scripts** |
+| ![Return planner](docs/screenshots/planner.jpg) | ![Ask](docs/screenshots/ask.jpg) |
+
+The Return planner is plain code, not AI: it totals what that person gave and suggests the same
+amount ending in 1 (as custom expects) or a little more.
 
 ## Accuracy
 
@@ -76,7 +85,8 @@ DynamoDB: set `TABLE_NAME` and it uses a table instead.
 ## Privacy
 
 Gift amounts are private family data. Page photos and entries are kept in a private S3 bucket,
-separated by function name. Next step: sign-in with Amazon Cognito so only your family
+separated by function name. The bucket is private (no public access); only the Lambda
+function's role can read or write it. Next step: sign-in with Amazon Cognito so only your family
 can see your register.
 
 ## What's next
