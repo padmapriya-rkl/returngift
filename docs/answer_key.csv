@@ -1,0 +1,51 @@
+page,name_english,amount,script
+1,Ramesh & Family,50000,English
+1,Priya Sharma,85000,English
+1,Lakshmi Ammal,12500,English
+1,Suresh Kumar,25000,English
+1,Anitha & Family,45000,English
+1,Mahesh,65000,English
+1,Kavitha,8500,English
+1,Rajesh,10001,English
+1,Ramesh & Family,50000,Hindi
+1,Sunita Sharma,90000,Hindi
+1,Lakshmi Devi,12000,Hindi
+1,Mahesh Kumar,25000,Hindi
+1,Pooja & Family,45000,Hindi
+1,Suresh,60000,Hindi
+1,Radhika,8500,Hindi
+1,Ramesh & Family,25000,English
+1,Sunita Sharma,95000,Mixed
+1,Priya,12000,Mixed
+1,Amit Kumar,55000,Mixed
+1,Lakshmi Ammal,45000,Mixed
+1,Rahul & Family,40000,Mixed
+1,Suresh,5001,Mixed
+2,Ramasamy Family,1001,Tamil
+2,Selvi,15000,Tamil
+2,Ramesh,5001,Tamil
+2,Murugan,10001,Tamil
+2,Kala,7500,Tamil
+2,Suresh,2001,Tamil
+2,Pandian Family,501,Tamil
+2,Meenakshi,6000,Tamil
+2,Velu,3001,Tamil
+2,Lakshmi Ammal,1101,Tamil
+3,Senthil,1001,English
+3,Anand & Family,5001,English
+3,Vijay,501,Tamil
+3,Ganesh,101,English
+3,Deepa,0,English
+3,Prakash,2501,English
+3,Revathi,4000,English
+3,Ramesh & Family,1001,Mixed
+3,Karthik,11000,English
+3,Uma,751,English
+4,Karthick,3001,Mixed
+4,Divya,2000,English
+4,Arun,20000,Mixed
+4,Priya,5001,English
+4,Saravanan Family,1501,Mixed
+4,Nisha,3500,English
+4,Balu,1001,Mixed
+4,Suresh Kumar,2500,English
