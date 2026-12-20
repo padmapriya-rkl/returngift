@@ -55,7 +55,9 @@ amount ending in 1 (as custom expects) or a little more.
 
 50 handwritten test entries on 4 pages (English, Hindi, Tamil and mixed; includes a crossed-out
 amount, amounts written in words, an entry with no amount and repeated names). Measured with
-`backend/evaluate.py` against `docs/answer_key.csv`, Claude Sonnet 4.5 on Bedrock:
+`backend/evaluate.py` against `docs/answer_key.csv`, Claude Sonnet 4.5 on Bedrock. These runs used
+the v1 API (see the `v1` branch); v2 reads pages with the same prompt and model, but its API needs a
+Google sign-in token, so the script runs against v1 or `backend/local_server.py`:
 
 | Script | Entries | Names correct | Amounts correct |
 |---|---|---|---|
