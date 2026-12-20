@@ -5,7 +5,7 @@ it's for, and where AWS fits**, and it must **show AWS on screen** (mentioning i
 
 ## Before recording
 
-- Website: https://padmapriya-rkl.github.io/returngift/
+- Website (v1, used for the video): https://padmapriya-rkl.github.io/returngift/ . The live site is now v2 on AWS Amplify (see README).
 - **The live AWS backend stops at about 10:57 PM IST on 19 Dec. Record before 9:30 PM.**
 - Function name: type a **new** one, e.g. `sharma-wedding-2`, so the list starts empty.
 - Photos: `test_pages/page2.jpg` (Tamil) and `test_pages/page3.jpg` (messy page).
