@@ -109,9 +109,11 @@ with another.
 Every request checks that the function belongs to the signed-in user; someone else's function
 answers exactly like one that does not exist (404).
 
-**Reading is done by Amazon Bedrock (Claude).** While AWS was still enabling Bedrock on our new
-account, we added an optional fallback to another model (used only if `GEMINI_API_KEY` is set).
-Bedrock is now enabled and the live site reads every page with Bedrock; the fallback is off.
+**Bedrock status on the live v2 site.** The reading code uses Amazon Bedrock (Claude Sonnet 4.5).
+v1, shown in the demo video and used for the accuracy test, ran fully on Bedrock in an AWS workshop
+sandbox. v2 runs in our own new AWS account, where AWS has not finished enabling Bedrock yet; until it
+does, the live site reads pages with Google Gemini as a temporary stand-in and says so on screen.
+Bedrock is always tried first, so the stand-in switches itself off once Bedrock is enabled.
 
 ![ReturnGift architecture](docs/architecture.png)
 

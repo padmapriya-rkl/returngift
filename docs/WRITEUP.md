@@ -33,7 +33,9 @@ only those entries. Everything is deployed with one CloudFormation template.
 
 We first built and tested v1 in an AWS Builder Center sandbox (entries in S3, no sign-in); the demo
 video and the accuracy test below come from that run. v2 added sign-in, a home page of functions,
-manual entries and DynamoDB, and is live on AWS.
+manual entries and DynamoDB, and is live on AWS. Bedrock is still being enabled on that new account,
+so for now the live v2 site reads pages with Google Gemini as a stand-in (shown on screen); the
+Bedrock reading is demonstrated in v1.
 
 ## The hard part
 
