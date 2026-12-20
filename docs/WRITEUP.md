@@ -24,11 +24,16 @@ ReturnGift turns a phone photo of a register page into a searchable list.
 
 ## How it is built on AWS
 
-React frontend → **API Gateway** → one Python **Lambda** → photo stored in **S3** →
-**Amazon Bedrock** (Claude Sonnet 4.5, Converse API) reads the page → entries saved as JSON in
-**S3**. Questions go through the same Lambda: it loads the family's entries and Bedrock answers
-using only those entries. We deployed in a Builder Center sandbox that does not allow DynamoDB,
-so entries live in S3; the backend switches to DynamoDB when a table name is set.
+React app on **AWS Amplify**, with Google sign-in (Firebase) → **Amazon API Gateway**, which checks the
+sign-in token before anything runs → one Python **AWS Lambda** function → page photo stored in a
+private **Amazon S3** bucket → **Amazon Bedrock** (Claude Sonnet 4.5, Converse API) reads every line →
+entries saved in **Amazon DynamoDB**, under each user's own functions (wedding, housewarming...).
+Questions go through the same Lambda: it loads that function's entries and Bedrock answers using
+only those entries. Everything is deployed with one CloudFormation template.
+
+We first built and tested v1 in an AWS Builder Center sandbox (entries in S3, no sign-in); the demo
+video and the accuracy test below come from that run. v2 added sign-in, a home page of functions,
+manual entries and DynamoDB, and is live on AWS.
 
 ## The hard part
 
