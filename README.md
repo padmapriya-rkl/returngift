@@ -107,10 +107,9 @@ with another.
 Every request checks that the function belongs to the signed-in user; someone else's function
 answers exactly like one that does not exist (404).
 
-**Temporary stand-in for Bedrock.** AWS has not yet enabled Amazon Bedrock for our new account (support
-case open; every model returns "Operation not allowed"). Until it does, the Lambda can send the same
-prompt to Google Gemini if a `GEMINI_API_KEY` is set. Bedrock is always tried first, so the stand-in
-switches itself off once AWS enables Bedrock, and the site shows a note on any page Gemini read.
+**Reading is done by Amazon Bedrock (Claude).** While AWS was still enabling Bedrock on our new
+account, we added an optional fallback to another model (used only if `GEMINI_API_KEY` is set).
+Bedrock is now enabled and the live site reads every page with Bedrock; the fallback is off.
 
 ![ReturnGift architecture](docs/architecture.png)
 
