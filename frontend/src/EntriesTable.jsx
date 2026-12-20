@@ -119,7 +119,9 @@ function EntriesTable({ entries, onSave, onDelete, onPerson }) {
                 <td className="amount" data-label="Amount (₹)">{money(e.amount)}</td>
                 <td className="actions">
                   {e.confidence === "high" && <span className="status-ok"><Icon name="check" size={14} /> Read</span>}
-                  {e.confidence === "verified" && <span className="status-fixed"><Icon name="check" size={14} strokeWidth={2.4} /> Fixed</span>}
+                  {e.confidence === "verified" && (
+                    <span className="status-fixed"><Icon name="check" size={14} strokeWidth={2.4} /> {e.readBy === "manual" ? "Typed" : "Fixed"}</span>
+                  )}
                   {e.confidence !== "high" && e.confidence !== "verified" && (
                     <button className="small warn" onClick={() => startEdit(e)}><Icon name="alert" size={14} /> Check this</button>
                   )}

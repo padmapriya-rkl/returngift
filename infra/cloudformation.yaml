@@ -1,0 +1,211 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: >
+  ReturnGift v2 backend: Google sign-in (Firebase) checked by API Gateway, one Lambda function,
+  DynamoDB tables for functions and their gift entries, a private S3 bucket for page photos.
+  Deploy from the CloudFormation console (upload this file) or with infra/deploy.sh.
+  It uses its own names (returngift-v2-...), so it can run next to the first ReturnGift stack.
+
+Parameters:
+  CodeBucket:
+    Type: String
+    Description: S3 bucket that holds the Lambda zip (same Region as this stack)
+  CodeKey:
+    Type: String
+    Default: lambda-v2.zip
+  FirebaseProjectId:
+    Type: String
+    Description: Firebase project ID (Project settings > General). API Gateway only accepts sign-in tokens from this project.
+  ModelId:
+    Type: String
+    Default: au.anthropic.claude-sonnet-4-5-20250929-v1:0
+    Description: Bedrock model or inference profile ID (au. profiles route within Sydney and Melbourne)
+  GeminiApiKey:
+    Type: String
+    Default: ""
+    NoEcho: true
+    Description: Optional. Google Gemini API key, used only while Bedrock is blocked for a new account. Leave empty for Bedrock only.
+
+Resources:
+  PagesBucket:
+    Type: AWS::S3::Bucket
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - ServerSideEncryptionByDefault:
+              SSEAlgorithm: AES256
+
+  # One item per function (wedding, housewarming, ...), owned by one signed-in user.
+  FunctionsTable:
+    Type: AWS::DynamoDB::Table
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      TableName: returngift-v2-functions
+      AttributeDefinitions:
+        - { AttributeName: userId, AttributeType: S }
+        - { AttributeName: functionId, AttributeType: S }
+      KeySchema:
+        - { AttributeName: userId, KeyType: HASH }
+        - { AttributeName: functionId, KeyType: RANGE }
+      BillingMode: PROVISIONED
+      ProvisionedThroughput: { ReadCapacityUnits: 5, WriteCapacityUnits: 5 }
+
+  # All gift entries of one function share its functionId, so one query reads a whole function.
+  EntriesTable:
+    Type: AWS::DynamoDB::Table
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      TableName: returngift-v2-entries
+      AttributeDefinitions:
+        - { AttributeName: functionId, AttributeType: S }
+        - { AttributeName: entryId, AttributeType: S }
+      KeySchema:
+        - { AttributeName: functionId, KeyType: HASH }
+        - { AttributeName: entryId, KeyType: RANGE }
+      BillingMode: PROVISIONED
+      # 15 read + 15 write units across both tables: inside the DynamoDB free tier (25 + 25).
+      ProvisionedThroughput: { ReadCapacityUnits: 10, WriteCapacityUnits: 10 }
+
+  FunctionRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal: { Service: lambda.amazonaws.com }
+            Action: sts:AssumeRole
+      ManagedPolicyArns:
+        - arn:aws:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole
+      Policies:
+        - PolicyName: returngift-v2-access
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action: [dynamodb:GetItem, dynamodb:PutItem, dynamodb:UpdateItem, dynamodb:DeleteItem,
+                         dynamodb:Query, dynamodb:BatchWriteItem]
+                Resource: [!GetAtt FunctionsTable.Arn, !GetAtt EntriesTable.Arn]
+              - Effect: Allow
+                Action: [s3:GetObject, s3:PutObject, s3:DeleteObject]
+                Resource: !Sub "${PagesBucket.Arn}/users/*"
+              - Effect: Allow
+                Action: [s3:ListBucket]
+                Resource: !GetAtt PagesBucket.Arn
+              - Effect: Allow
+                Action: [bedrock:InvokeModel, bedrock:InvokeModelWithResponseStream]
+                Resource: "*"
+
+  Function:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: returngift-v2-api
+      Runtime: python3.12
+      Handler: lambda_function.lambda_handler
+      Role: !GetAtt FunctionRole.Arn
+      MemorySize: 512
+      Timeout: 60
+      Code:
+        S3Bucket: !Ref CodeBucket
+        S3Key: !Ref CodeKey
+      Environment:
+        Variables:
+          FUNCTIONS_TABLE: !Ref FunctionsTable
+          ENTRIES_TABLE: !Ref EntriesTable
+          BUCKET_NAME: !Ref PagesBucket
+          MODEL_ID: !Ref ModelId
+          GEMINI_API_KEY: !Ref GeminiApiKey
+
+  Api:
+    Type: AWS::ApiGatewayV2::Api
+    Properties:
+      Name: returngift-v2-api
+      ProtocolType: HTTP
+      CorsConfiguration:
+        AllowOrigins: ["*"]
+        AllowHeaders: [authorization, content-type]
+        AllowMethods: [GET, POST, PUT, DELETE, OPTIONS]
+        MaxAge: 3600
+
+  Integration:
+    Type: AWS::ApiGatewayV2::Integration
+    Properties:
+      ApiId: !Ref Api
+      IntegrationType: AWS_PROXY
+      IntegrationUri: !GetAtt Function.Arn
+      PayloadFormatVersion: "2.0"
+
+  # API Gateway checks the Firebase ID token (a standard JWT) before Lambda runs.
+  FirebaseAuthorizer:
+    Type: AWS::ApiGatewayV2::Authorizer
+    Properties:
+      ApiId: !Ref Api
+      Name: firebase
+      AuthorizerType: JWT
+      IdentitySource: ["$request.header.Authorization"]
+      JwtConfiguration:
+        Audience: [!Ref FirebaseProjectId]
+        Issuer: !Sub "https://securetoken.google.com/${FirebaseProjectId}"
+
+  DefaultRoute:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref Api
+      RouteKey: $default
+      AuthorizationType: JWT
+      AuthorizerId: !Ref FirebaseAuthorizer
+      Target: !Sub "integrations/${Integration}"
+
+  # Browsers send CORS preflight (OPTIONS) without a token; let those through.
+  PreflightRoute:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref Api
+      RouteKey: OPTIONS /{proxy+}
+      AuthorizationType: NONE
+      Target: !Sub "integrations/${Integration}"
+
+  HealthRoute:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref Api
+      RouteKey: GET /
+      AuthorizationType: NONE
+      Target: !Sub "integrations/${Integration}"
+
+  Stage:
+    Type: AWS::ApiGatewayV2::Stage
+    Properties:
+      ApiId: !Ref Api
+      StageName: $default
+      AutoDeploy: true
+      DefaultRouteSettings:
+        ThrottlingBurstLimit: 20
+        ThrottlingRateLimit: 10
+
+  ApiInvokePermission:
+    Type: AWS::Lambda::Permission
+    Properties:
+      Action: lambda:InvokeFunction
+      FunctionName: !Ref Function
+      Principal: apigateway.amazonaws.com
+      SourceArn: !Sub "arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${Api}/*"
+
+Outputs:
+  ApiUrl:
+    Description: Set this as VITE_API_URL when building the frontend
+    Value: !GetAtt Api.ApiEndpoint
+  FunctionsTableName:
+    Value: !Ref FunctionsTable
+  EntriesTableName:
+    Value: !Ref EntriesTable
+  PagesBucketName:
+    Value: !Ref PagesBucket

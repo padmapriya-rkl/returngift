@@ -32,15 +32,18 @@ function UploadSection({ eventId, setEventId, onUpload, loading }) {
         <span className="card-sub">Tamil · Hindi · English, even mixed on one page</span>
       </div>
 
-      <label className="field">
-        <span className="field-label">Function name</span>
-        <input
-          type="text"
-          value={eventId}
-          onChange={(e) => setEventId(e.target.value)}
-          placeholder="e.g. priya-wedding-2026"
-        />
-      </label>
+      {/* v2: the function is chosen on the home page, so the name box only shows when a setter is passed. */}
+      {setEventId && (
+        <label className="field">
+          <span className="field-label">Function name</span>
+          <input
+            type="text"
+            value={eventId}
+            onChange={(e) => setEventId(e.target.value)}
+            placeholder="e.g. priya-wedding-2026"
+          />
+        </label>
+      )}
 
       {!preview && (
         <label className="dropzone">

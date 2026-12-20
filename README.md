@@ -4,6 +4,11 @@
 
 Built for **AWS Winter Hacks 2026** (WeMakeDevs × AWS Builder Center, Bharat Builds Tour).
 
+> **This is ReturnGift v2:** Google sign-in (Firebase), a home page listing your functions,
+> and each function stored separately in DynamoDB. The first version (shown in the demo video and
+> used for the accuracy test, run in an AWS workshop sandbox) is kept as the git tag `v1`. Live: https://v2.d15ju9vt7r8hww.amplifyapp.com (v1 stays at
+> https://main.d15ju9vt7r8hww.amplifyapp.com).
+
 ---
 
 ## The problem
@@ -28,10 +33,14 @@ or English), turns them into a searchable list, and answers questions like:
 - **Ask in plain words:** "What did Muthu uncle give?" matches முத்துசாமி / Muthusamy / Muthu uncle
 - **Return planner:** tap a name to see what they gave and a suggested amount to give back
 - **Every family function:** wedding, engagement, haldi, baby shower, naming ceremony, housewarming, birthday, anniversary
+- **v2: sign in with Google:** each family sees only its own functions
+- **v2: your functions:** a home page listing every function (search, filter by type, totals); each function keeps its own gift register, colours and page photos
+- **v2: type entries by hand:** next to the photo scan, add a gift by typing the name (any language), amount, gift item and place
+- **v2: any kind of function:** pick "Other" and write your own, e.g. Seemantham or Upanayanam
 
 ## Screenshots
 
-Live on AWS, reading a handwritten Tamil page:
+From the v1 run on AWS, reading a handwritten Tamil page (v2 adds sign-in and a home page of functions):
 
 | Home (theme changes by itself) | Entries read from the photo |
 |---|---|
@@ -69,70 +78,90 @@ next step. Every entry can be checked and fixed in the app.
 - Reading messy handwriting in mixed scripts, on rotated or poorly lit photos
 - Matching the same person written in different ways
 
-## AWS stack
+## AWS stack (v2)
 
 | Part | Service |
 |---|---|
+| Sign-in | Google sign-in through Firebase Authentication; API Gateway checks the Firebase token (JWT authorizer) |
 | API | Amazon API Gateway (HTTP API) |
-| Backend logic | AWS Lambda (Python 3.12, one function) |
+| Backend logic | AWS Lambda (Python 3.12, one function, `returngift-v2-api`) |
+| Functions and gift entries | Amazon DynamoDB, two tables (below) |
+| Page photos | Amazon S3, one folder per user and function |
 | Reading handwriting and answering questions | Amazon Bedrock, Claude Sonnet 4.5 (Converse API) |
-| Page photos and gift entries | Amazon S3 (photos + one JSON file per function) |
-| Frontend | React + Vite (static, Amplify-ready) |
+| Frontend | React + Vite on AWS Amplify (branch `v2`) |
 
-Deployed in an AWS Builder Center workshop sandbox (us-west-2), which allows Lambda, API Gateway,
-S3 and Bedrock but not DynamoDB, so entries are stored as JSON in S3. The backend also supports
-DynamoDB: set `TABLE_NAME` and it uses a table instead.
+Deployed with CloudFormation (`infra/cloudformation.yaml`, stack `returngift-v2`) in our own AWS
+account, Asia Pacific (Sydney), next to the v1 stack.
+
+### How functions are stored
+
+Each function (a wedding, a housewarming, ...) is its own item, and all of its gift entries sit
+together under the function's ID, so one function is read with a single query and can never mix
+with another.
+
+| Table | Partition key | Sort key | Holds |
+|---|---|---|---|
+| `returngift-v2-functions` | `userId` (Google account) | `functionId` | name, type, entry count, total received |
+| `returngift-v2-entries` | `functionId` | `entryId` | one handwritten line: name, amount, gift, confidence |
+
+Every request checks that the function belongs to the signed-in user; someone else's function
+answers exactly like one that does not exist (404).
+
+**Temporary stand-in for Bedrock.** AWS has not yet enabled Amazon Bedrock for our new account (support
+case open; every model returns "Operation not allowed"). Until it does, the Lambda can send the same
+prompt to Google Gemini if a `GEMINI_API_KEY` is set. Bedrock is always tried first, so the stand-in
+switches itself off once AWS enables Bedrock, and the site shows a note on any page Gemini read.
 
 ![ReturnGift architecture](docs/architecture.png)
 
 ## Security and privacy
 
-Gift amounts are private family data, so we are explicit about what is and isn't protected today.
+Gift amounts are private family data. You sign in with Google, and every function, entry and page
+photo is stored under your account: API Gateway checks the Firebase sign-in token before the request
+reaches Lambda, and one account can never open another account's functions.
 
-**In place now**
-- Photos and entries are in a private S3 bucket (no public access); only the Lambda function's
-  role can read or write them, and the app only talks to the API.
-- Each family function's entries are kept separately, by function name.
+- Page photos sit in a private S3 bucket; entries are in DynamoDB, keyed by user and function.
 - Uploads are checked: JPEG only, 8 MB maximum, and the AI's output is validated before saving.
 - Errors shown to users are generic; details are logged to Amazon CloudWatch only.
 - The same page can't be added twice (SHA-256 check), so totals are never double-counted.
-
-**Not yet, and planned**
-- **No sign-in yet.** Anyone who knows a function's exact name can open its entries. Until sign-in
-  exists, use a name that is hard to guess (e.g. `priya-wedding-7f3k`). Next step: Amazon Cognito
-  sign-in, with each function owned by a user and checked in Lambda on every request.
-- Entries are one JSON file per function in S3, which is simple but not built for many people
-  editing the same function at the same moment. The backend already supports DynamoDB
-  (set `TABLE_NAME`), which we would use outside the sandbox.
+- Not yet: sharing a function with other family members, and an audit log of edits.
 
 ## What's next
 
-- Sign-in with Amazon Cognito
+- Share a function with other family members
 - More scripts (Kannada, Telugu, Malayalam)
 - Export to Excel/PDF, reminders before a relative's function
 
 ## Run it locally
 
 ```bash
-# backend (fake AI mode, no AWS needed)
+# backend (fake AI + in-memory storage, no AWS needed)
 cd backend
-python local_server.py
+USE_FAKE=1 python local_server.py
 
-# frontend (new terminal)
+# frontend (new terminal). VITE_DEV_USER skips Google sign-in, only against the local server.
 cd frontend
-echo VITE_API_URL=http://localhost:8000 > .env
+printf 'VITE_API_URL=http://localhost:8000\nVITE_DEV_USER=dev-user\n' > .env.local
 npm install
 npm run dev
 ```
 
-Deploying to AWS: see [docs/DEPLOY.md](docs/DEPLOY.md).
+## Deploy (v2)
+
+1. Firebase console: create a project, turn on **Authentication > Sign-in method > Google**, add a
+   web app, and add your site's domain under **Authentication > Settings > Authorized domains**.
+2. AWS: `FIREBASE_PROJECT_ID=<id> ./infra/deploy.sh` (or upload `infra/cloudformation.yaml` in the
+   CloudFormation console with the Lambda zip in S3). Note the `ApiUrl` output.
+3. Frontend: copy `frontend/.env.example` to `frontend/.env.production`, fill in `VITE_API_URL` and
+   the Firebase web config, run `npm run build`, and deploy `frontend/dist` (Amplify: Deploy without Git).
 
 ## Repository structure
 
 ```
 returngift/
 ├── backend/    # Lambda function, local server, accuracy evaluation
-├── frontend/   # React web app
+├── frontend/   # React web app (sign-in, your functions, one function's register)
+├── infra/      # CloudFormation / SAM templates and deploy script
 └── docs/       # Architecture, team plan (docs/PLAN.md), demo assets
 ```
 
@@ -143,14 +172,18 @@ returngift/
 | Padmapriya R | Full-stack build: React frontend and Python Lambda backend, Bedrock prompt design, AWS deployment (API Gateway, Lambda, S3, Bedrock), architecture |
 | Nikhil | Handwritten test dataset and answer key, accuracy evaluation and testing, prompt improvements from test results |
 | Gandhimathi | Festive UI themes and demo video |
-| Dhanush | Testing, documentation and Builder Center article |
+| Dhanush | v2: Google sign-in, home page of functions, manual entries, DynamoDB backend and CloudFormation deployment; testing and documentation |
 
 ## Progress
 
 - **17 Dec:** team formed, idea decided, repo created
 - **18 Dec:** architecture and team plan added ([docs/PLAN.md](docs/PLAN.md)), frontend built
 - **19 Dec:** backend Lambda, Bedrock integration, festive themes, return planner, accuracy script
+- **20 Dec:** moved from the sandbox to our own AWS account (Amplify + CloudFormation), demo video,
+  Gemini stand-in while Bedrock access for the new account is pending
+- **20 Dec (v2):** Google sign-in with Firebase, home page of your functions, each function stored
+  separately in DynamoDB, separate v2 stack and site; typed entries and custom function types
 
 ## AI tools used
 
-- **Claude (Anthropic)**: coding assistant for the backend Lambda, API client and deployment guide; also used to plan the architecture and test handwriting reading.
+- **Claude (Anthropic)**: coding assistant for the backend Lambda, API client and deployment guide; also used to plan the architecture and test handwriting reading. Claude also wrote the CloudFormation template, the Gemini stand-in, the v2 sign-in, home page and DynamoDB backend, and helped make the demo video.

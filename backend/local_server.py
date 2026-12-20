@@ -23,6 +23,7 @@ class Handler(BaseHTTPRequestHandler):
             "rawPath": url.path,
             "queryStringParameters": {k: v[0] for k, v in parse_qs(url.query).items()} or None,
             "requestContext": {"http": {"method": method}},
+            "headers": {k.lower(): v for k, v in self.headers.items()},
             "body": body,
             "isBase64Encoded": False,
         }
