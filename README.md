@@ -6,7 +6,7 @@ Built for **AWS Winter Hacks 2026** (WeMakeDevs × AWS Builder Center, Bharat Bu
 
 > **This is ReturnGift v2:** Google sign-in (Firebase), a home page listing your functions,
 > and each function stored separately in DynamoDB. The first version (shown in the demo video and
-> used for the accuracy test, run in an AWS workshop sandbox) is kept as the git tag `v1`. Live: https://v2.d15ju9vt7r8hww.amplifyapp.com (v1 stays at
+> used for the accuracy test, run in an AWS workshop sandbox) is kept on the `v1` branch. Live: https://v2.d15ju9vt7r8hww.amplifyapp.com (v1 stays at
 > https://main.d15ju9vt7r8hww.amplifyapp.com).
 
 ---
